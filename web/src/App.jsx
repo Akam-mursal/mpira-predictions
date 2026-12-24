@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { I18n, translator } from './i18n.js';
 import { Calendar, Chart, Search } from './icons.jsx';
-import { toMatches, useIndex, useLeague } from './data.js';
+import { toMatches, toRolloverRows, useIndex, useLeague } from './data.js';
 import AccuracyTab from './AccuracyTab.jsx';
 import AnalyseTab from './AnalyseTab.jsx';
 import FilterToolbar from './FilterToolbar.jsx';
@@ -10,6 +10,7 @@ import LeaguePicker from './LeaguePicker.jsx';
 import MatchCard from './MatchCard.jsx';
 import MatchDetailModal from './MatchDetailModal.jsx';
 import PaginationBar from './PaginationBar.jsx';
+import RolloverTracker from './RolloverTracker.jsx';
 import SubHeaderNav from './SubHeaderNav.jsx';
 import TopHeader from './TopHeader.jsx';
 import { EmptyState, paginate, useFit } from './ui.jsx';
@@ -61,9 +62,14 @@ export default function App() {
   }, []);
 
   const all = toMatches(data, filter, i18n.dateTime);
+  const rollover = toRolloverRows(data, i18n.marketLabel);
   const wanted = query.trim().toLowerCase();
   const matches = all
-    .filter(m => filter === 'all' || m.market)
+    .filter(m => {
+      if (filter === 'all') return true;
+      if (filter === 'rollover') return m.today && m.allMarket && m.allMarket.odds >= 1.5;
+      return m.market;
+    })
     .filter(m => !wanted || [m.homeName, m.awayName, m.homeCode, m.awayCode].some(v => v.toLowerCase().includes(wanted)));
   const [gridRef, size] = useFit(148);
   const { pages, current, visible } = paginate(matches, page, size);
@@ -72,7 +78,7 @@ export default function App() {
     league: entry ? `${entry.country} · ${entry.name}` : '',
     updatedAt: data.updated ? i18n.dateTime(data.updated) : '',
     latestResult: data.latest ? `${data.latest.home} ${data.latest.score} ${data.latest.away} (${i18n.date(data.latest.date)})` : '',
-    sourceNote: t('sourceNote'),
+    sourceNote: data.unavailableReason ? t('sourceUnavailable') : t('sourceNote'),
     disclaimer: t('disclaimer'),
   };
 
@@ -109,7 +115,9 @@ export default function App() {
           {tab === 'upcoming' ? (
             <section className="panel">
               <FilterToolbar query={query} onQuery={v => { setQuery(v); setPage(0); }} filter={filter}
-                onFilter={v => { setFilter(v); setPage(0); }} matches={matches} accuracy={data.backtest.accuracy} />
+                onFilter={v => { setFilter(v); setPage(0); }} matches={matches} accuracy={data.backtest.accuracy}
+                rollover={rollover.summary} />
+              <RolloverTracker rows={rollover.rows} summary={rollover.summary} onOpen={open} />
               <div ref={gridRef} className="fit matches">
                 {empty || (!matches.length && (all.length
                   ? <EmptyState icon={<Search size={28} />} title={t('emptySearch')} hint={t('emptySearchHint')} />

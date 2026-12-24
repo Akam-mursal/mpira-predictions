@@ -3,14 +3,15 @@ import { Close, Search } from './icons.jsx';
 
 export const FILTERS = [['all', 'all'], ['result', 'resultFilter'], ['subs', 'subsFilter'], ['cards', 'cardsFilter']];
 
-export default function FilterToolbar({ query, onQuery, filter, onFilter, matches, accuracy }) {
+export default function FilterToolbar({ query, onQuery, filter, onFilter, matches, accuracy, rollover }) {
   const { t } = useI18n();
   const picks = matches.filter(m => m.market).map(m => m.market.confidence);
+  const filters = [...FILTERS, ['rollover', 'rolloverFilter']];
   const kpis = [
     ['matches', matches.length],
     ['avgConfidence', pct(picks.length ? picks.reduce((a, b) => a + b, 0) / picks.length : null)],
     ['strong', picks.filter(p => p >= 0.7).length],
-    ['modelAccuracy', pct(accuracy)],
+    [rollover?.total ? 'rolloverWL' : 'modelAccuracy', rollover?.total ? `${rollover.win}/${rollover.loss}` : pct(accuracy)],
   ];
   return (
     <div className="toolbar">
@@ -22,7 +23,7 @@ export default function FilterToolbar({ query, onQuery, filter, onFilter, matche
           {query && <button type="button" onClick={() => onQuery('')} aria-label={t('clear')}><Close size={14} /></button>}
         </label>
         <div className="pills">
-          {FILTERS.map(([id, key]) => (
+          {filters.map(([id, key]) => (
             <button key={id} type="button" className={`pill ${id === filter ? 'on' : ''}`} aria-pressed={id === filter}
               onClick={() => onFilter(id)}>{t(key)}</button>
           ))}

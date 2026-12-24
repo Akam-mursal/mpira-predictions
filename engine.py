@@ -178,7 +178,7 @@ class League:
         for g in sorted(self.upcoming, key=lambda g: g["kickoff"])[:UPCOMING_LIMIT]:
             p, categories = evaluate(models, g["home"], g["away"], calibration=self._calibration)
             upcoming.append({
-                **g, "probs": p["probs"], "pick": p["pick"], "score": p["scores"][0]["score"],
+                **g, "probs": p["probs"], "pick": p["pick"], "predictedScore": p["scores"][0]["score"],
                 "picks": {
                     "all": best_of(categories),
                     "result": best_of(categories, ("result", "double")),

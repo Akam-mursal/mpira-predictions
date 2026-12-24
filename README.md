@@ -4,17 +4,27 @@
 
 ## Kiswahili
 
-Makadirio ya mechi za mpira, ufuatiliaji wa usahihi na uchambuzi wa head to head kwa ligi za Ulaya, Amerika,
-Asia na Afrika. Lugha mbili (Kiswahili/English) na mwanga/giza. Takwimu za kona, kadi, penalti na
-substitutions zinaonyeshwa pale chanzo kinapozitoa tu.
+Makadirio ya mechi za mpira, ufuatiliaji wa usahihi na uchambuzi wa head to head kwa ligi na vikombe (UEFA/CAF +
+makombe ya nchi kadhaa) za Ulaya, Amerika, Asia na Afrika. Lugha mbili (Kiswahili/English) na mwanga/giza.
+Takwimu za kona, kadi, penalti na substitutions zinaonyeshwa pale chanzo kinapozitoa tu.
+
+Website inaonyesha pia:
+- **Rollover za leo** (odds za haki ≥ 1.5) pamoja na status yake (live/pending/win/loss).
+- **Countdown ya mechi** na **alama za live** (score + hali ya mchezo) pale chanzo kinapotoa live feed.
+- Ligi zisizo na data ya hivi karibuni (mfano Tanzania kwa sasa) huonekana na empty state badala ya kufichwa.
 
 GitHub Actions huendesha `build.py` kila baada ya saa 3 na kuchapisha matokeo kwenye GitHub Pages.
 
 ## English
 
-Football match probabilities, accuracy tracking and head-to-head analysis for leagues across Europe, the Americas,
-Asia and Africa. Swahili/English, light/dark. Corner, card, penalty and substitution statistics appear only
-where the data source provides them.
+Football match probabilities, accuracy tracking and head-to-head analysis for leagues and cups (UEFA/CAF +
+selected domestic cups) across Europe, the Americas, Asia and Africa. Swahili/English, light/dark. Corner,
+card, penalty and substitution statistics appear only where the data source provides them.
+
+The dashboard also includes:
+- **Today rollover picks** (fair odds ≥ 1.5) with live/pending/win/loss tracking.
+- **Kickoff countdown** and **live-match labels/scores** when live feed is available.
+- Empty-state league entries when no recent free-source data is available (for example Tanzania at the moment).
 
 GitHub Actions runs `build.py` every 3 hours and publishes the result to GitHub Pages.
 

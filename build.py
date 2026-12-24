@@ -48,13 +48,37 @@ def team_codes(names):
     return codes
 
 
+def empty_league_payload(reason):
+    return {
+        "upcoming": [],
+        "teams": [],
+        "latest": None,
+        "updated": datetime.now(timezone.utc).isoformat(),
+        "codes": {},
+        "colors": {},
+        "backtest": {
+            "rows": [],
+            "count": 0,
+            "accuracy": None,
+            "marketAccuracy": None,
+            "homeBaseline": None,
+            "exact": None,
+            "categories": {},
+        },
+        "unavailableReason": reason,
+    }
+
+
 def build_league(entry, odds):
     league_id, country, name, region, _, code = entry
     matches, upcoming, colors = sources.load(entry)
     # ligi ambayo chanzo hakina matokeo mapya wala ratiba haionyeshwi
     if not upcoming and (not matches or (date.today() - matches[-1]["date"]).days > STALE_DAYS):
-        print(f"{league_id}: imerukwa, hakuna data mpya", flush=True)
-        return None
+        reason = "No recent free-source data for this league yet."
+        write(DATA / f"{league_id}.json", empty_league_payload(reason))
+        print(f"{league_id}: imewekwa tupu, hakuna data mpya", flush=True)
+        return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
+                "available": False}
     league = engine.League(league_id, matches, upcoming)
     backtest = league.backtest()
     overview = league.overview()
@@ -75,7 +99,7 @@ def build_league(entry, odds):
 
     print(f"{league_id}: zijazo {len(overview['upcoming'])}, zilizopita {backtest['count']}", flush=True)
     return {"id": league_id, "country": country, "name": name, "region": region,
-            "upcoming": len(overview["upcoming"]), "stats": sorted(backtest["categories"])}
+            "upcoming": len(overview["upcoming"]), "stats": sorted(backtest["categories"]), "available": True}
 
 
 def main():

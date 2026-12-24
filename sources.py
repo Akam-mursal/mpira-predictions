@@ -19,14 +19,23 @@ LEAGUES = [
     ("E1", "England", "Championship", "europe", "eng.2", "E1"),
     ("E2", "England", "League One", "europe", "eng.3", "E2"),
     ("E3", "England", "League Two", "europe", "eng.4", "E3"),
+    ("E5", "England", "National League", "europe", "eng.5", None),
+    ("EFA", "England", "FA Cup", "europe", "eng.fa", None),
+    ("ELC", "England", "League Cup", "europe", "eng.league_cup", None),
+    ("EFT", "England", "EFL Trophy", "europe", "eng.trophy", None),
     ("SP1", "Spain", "La Liga", "europe", "esp.1", "SP1"),
     ("SP2", "Spain", "La Liga 2", "europe", "esp.2", "SP2"),
+    ("SCR", "Spain", "Copa del Rey", "europe", "esp.copa_del_rey", None),
+    ("SSC", "Spain", "Supercopa", "europe", "esp.super_cup", None),
     ("I1", "Italy", "Serie A", "europe", "ita.1", "I1"),
     ("I2", "Italy", "Serie B", "europe", "ita.2", "I2"),
+    ("ICI", "Italy", "Coppa Italia", "europe", "ita.coppa_italia", None),
     ("D1", "Germany", "Bundesliga", "europe", "ger.1", "D1"),
     ("D2", "Germany", "2. Bundesliga", "europe", "ger.2", "D2"),
+    ("GDP", "Germany", "DFB-Pokal", "europe", "ger.dfb_pokal", None),
     ("F1", "France", "Ligue 1", "europe", "fra.1", "F1"),
     ("F2", "France", "Ligue 2", "europe", "fra.2", "F2"),
+    ("FCD", "France", "Coupe de France", "europe", "fra.coupe_de_france", None),
     ("N1", "Netherlands", "Eredivisie", "europe", "ned.1", "N1"),
     ("P1", "Portugal", "Primeira Liga", "europe", "por.1", "P1"),
     ("B1", "Belgium", "Pro League", "europe", "bel.1", "B1"),
@@ -42,6 +51,7 @@ LEAGUES = [
     ("BRA2", "Brazil", "Serie B", "americas", "bra.2", None),
     ("ARG", "Argentina", "Liga Profesional", "americas", "arg.1", None),
     ("USA", "USA", "MLS", "americas", "usa.1", None),
+    ("USC", "USA", "US Open Cup", "americas", "usa.open", None),
     ("MEX", "Mexico", "Liga MX", "americas", "mex.1", None),
     ("COL", "Colombia", "Primera A", "americas", "col.1", None),
     ("CHI", "Chile", "Primera Division", "americas", "chi.1", None),
@@ -53,10 +63,16 @@ LEAGUES = [
     ("IND", "India", "Super League", "asia", "ind.1", None),
     ("AUS", "Australia", "A-League", "asia", "aus.1", None),
     ("RSA", "South Africa", "Premiership", "africa", "rsa.1", None),
+    ("CAF", "Africa", "CAF Champions League", "africa", "caf.champions", None),
+    ("CFC", "Africa", "CAF Confederation Cup", "africa", "caf.confederation", None),
     ("KEN", "Kenya", "Premier League", "africa", "ken.1", None),
     ("UGA", "Uganda", "Premier League", "africa", "uga.1", None),
     ("NGA", "Nigeria", "Professional League", "africa", "nga.1", None),
     ("GHA", "Ghana", "Premier League", "africa", "gha.1", None),
+    ("TZA", "Tanzania", "Premier League", "africa", None, None),
+    ("UCL", "Europe", "UEFA Champions League", "europe", "uefa.champions", None),
+    ("UEL", "Europe", "UEFA Europa League", "europe", "uefa.europa", None),
+    ("UEC", "Europe", "UEFA Conference League", "europe", "uefa.europa.conf", None),
 ]
 
 
@@ -96,15 +112,25 @@ def _event(raw):
     sides = {c["homeAway"]: c for c in raw["competitions"][0]["competitors"]}
     status = raw["status"]["type"]
     done = bool(status.get("completed"))
+
+    def score(value):
+        try:
+            return int(float(value))
+        except (TypeError, ValueError):
+            return None
+
     event = {
         "id": raw["id"], "kickoff": raw["date"].replace("Z", "+00:00"), "done": done,
         "off": status.get("name") in ("STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_ABANDONED"),
+        "state": status.get("state"),
+        "status": status.get("shortDetail") or status.get("detail") or status.get("description"),
+        "live": status.get("state") == "in",
     }
     for side, key in (("home", "h"), ("away", "a")):
         team = sides[side]["team"]
         event[side] = team["displayName"]
         event[f"{side}Color"] = team.get("color")
-        event[f"{key}g"] = int(float(sides[side]["score"])) if done else None
+        event[f"{key}g"] = score(sides[side].get("score"))
     return event
 
 
@@ -144,6 +170,9 @@ def _months():
 
 def espn(league_id, slug):
     """Mechi zote za ESPN (zilizopita na zijazo) pamoja na takwimu; zilizokwisha pakuliwa hubaki kwenye cache."""
+    if not slug:
+        return [], {}
+
     path = CACHE / f"{league_id}.json"
     saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"months": {}, "stats": {}}
     base = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}"
@@ -281,7 +310,11 @@ def load(league):
             continue
         if not e["done"]:
             if datetime.fromisoformat(e["kickoff"]) > now - timedelta(hours=3):
-                upcoming.append({"id": e["id"], "kickoff": e["kickoff"], "home": home, "away": away})
+                live_score = f"{e['hg']}-{e['ag']}" if e["live"] and e["hg"] is not None and e["ag"] is not None else None
+                upcoming.append({
+                    "id": e["id"], "kickoff": e["kickoff"], "home": home, "away": away,
+                    "live": e["live"], "status": e["status"], "state": e["state"], "liveScore": live_score,
+                })
             continue
         day = _day(e)
         match = next((m for m in index.get((home, away), []) if abs((m["date"] - day).days) <= 2), None)

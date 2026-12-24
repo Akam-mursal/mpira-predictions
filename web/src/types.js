@@ -40,6 +40,7 @@ export const EMPTY_LEAGUE = {
   colors: {},
   latest: null,
   updated: null,
+  unavailableReason: null,
   backtest: {
     rows: [], count: 0, accuracy: null, marketAccuracy: null, homeBaseline: null, exact: null, categories: {},
   },
