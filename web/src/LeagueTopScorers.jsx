@@ -7,11 +7,15 @@ export default function LeagueTopScorers({ scorers }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef(null);
   useEffect(() => {
+    if (!scorers?.length) {
+      setOpen(false);
+      return;
+    }
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     else if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, scorers?.length]);
   if (!scorers?.length) return null;
   return (
     <>
