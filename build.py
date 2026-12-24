@@ -1,16 +1,20 @@
-"""Tengeneza website tuli kwenye dist/. Endesha: python build.py"""
-import functools
+"""Tengeneza data ya website kwenye dist/data/. Endesha baada ya `npm run build`: python build.py [ID ...]"""
+import itertools
 import json
 import shutil
-import time
-from datetime import datetime, timezone
+import sys
+import traceback
+import unicodedata
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import engine
-import markets
+import sources
 
-HERE = Path(__file__).parent
-DIST = HERE / "dist"
+DATA = Path(__file__).parent / "dist" / "data"
+STALE_DAYS = 150
+GENERIC_WORDS = {"FC", "CF", "SC", "AC", "AS", "CD", "SK", "FK", "IF", "BK", "AFC", "CA", "SV", "CLUB", "DE", "1"}
 
 
 def write(path, data):
@@ -24,49 +28,76 @@ def write(path, data):
         return value
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(rounded(data), separators=(",", ":")), encoding="utf-8")
+    path.write_text(json.dumps(rounded(data), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
 
 
-def wait_for_espn(league):
-    """Penalti na substitutions hupakuliwa nyuma; subiri zikamilike kabla ya kutengeneza model."""
-    while markets.espn(league, engine.current_start())["busy"]:
-        time.sleep(2)
+def team_codes(names):
+    """Vifupisho vya herufi 3 visivyojirudia ndani ya ligi (mf. MCI, MUN)."""
+    codes, used = {}, set()
+    for name in names:
+        plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().upper()
+        words = ["".join(c for c in w if c.isalnum()) for w in plain.replace("-", " ").split()]
+        words = [w for w in words if w and w not in GENERIC_WORDS] or ["".join(filter(str.isalnum, plain)) or "X"]
+        first, rest = words[0], "".join(words[1:])
+        preferred = [first[0] + rest[:2] if len(words) > 1 else first[:3], first[:3]]
+        fallback = (first[0] + a + b for a, b in itertools.combinations((first + rest)[1:], 2))
+        numbered = (f"{first[:2]}{n}" for n in itertools.count(2))
+        code = next(c for c in itertools.chain(preferred, fallback, numbered) if len(c) >= 3 and c not in used)
+        codes[name] = code
+        used.add(code)
+    return codes
 
 
-def report(league, home, away, day):
-    data = engine.match_report(league, home, away, day)
-    for key in ("goals", "pick"):
-        data["prediction"].pop(key)
-    return data
-
-
-def build_league(league):
-    wait_for_espn(league)
-    overview = engine.overview(league)
-    backtest = engine.backtest(league)
-    overview.pop("espn")
+def build_league(entry, odds):
+    league_id, country, name, region, _, code = entry
+    matches, upcoming, colors = sources.load(entry)
+    # ligi ambayo chanzo hakina matokeo mapya wala ratiba haionyeshwi
+    if not upcoming and (not matches or (date.today() - matches[-1]["date"]).days > STALE_DAYS):
+        print(f"{league_id}: imerukwa, hakuna data mpya", flush=True)
+        return None
+    league = engine.League(league_id, matches, upcoming)
+    backtest = league.backtest()
+    overview = league.overview()
     teams = overview["teams"]
-    write(DIST / "data" / f"{league}.json", {**overview, "backtest": backtest})
+    codes = team_codes(sorted(set(teams) | {t for r in backtest["rows"] for t in (r["home"], r["away"])}))
+    write(DATA / f"{league_id}.json", {**overview, "codes": codes, "colors": colors, "backtest": backtest})
 
-    # faili moja kwa kila timu ya nyumbani: mechi zote inazoweza kucheza + zilizochezwa msimu huu
+    # faili moja kwa kila timu ya nyumbani: mechi zote inazoweza kucheza + zilizochezwa
+    past = {}
+    for row in backtest["rows"]:
+        past.setdefault(row["home"], []).append(row)
     for index, home in enumerate(teams):
-        reports = {f"{away}|": report(league, home, away, "") for away in teams if away != home}
-        for row in backtest["rows"]:
-            if row["home"] == home:
-                reports[f"{row['away']}|{row['date']}"] = report(league, home, row["away"], row["date"])
-        write(DIST / "data" / league / f"{index}.json", reports)
-    print(f"{league}: mechi zijazo {len(overview['upcoming'])}, zilizopita {backtest['count']}", flush=True)
+        reports = {f"{away}|": league.report(home, away, "", odds.get((code, home, away)))
+                   for away in teams if away != home}
+        for row in past.get(home, []):
+            reports[f"{row['away']}|{row['date']}"] = league.report(home, row["away"], row["date"])
+        write(DATA / league_id / f"{index}.json", reports)
+
+    print(f"{league_id}: zijazo {len(overview['upcoming'])}, zilizopita {backtest['count']}", flush=True)
+    return {"id": league_id, "country": country, "name": name, "region": region,
+            "upcoming": len(overview["upcoming"]), "stats": sorted(backtest["categories"])}
 
 
 def main():
-    engine.all_matches = functools.lru_cache(engine.all_matches)
-    shutil.rmtree(DIST, ignore_errors=True)
-    shutil.copytree(HERE / "site", DIST)
-    for league in engine.LEAGUES:
-        build_league(league)
-    write(DIST / "data" / "index.json", {
+    wanted = sys.argv[1:]
+    entries = [e for e in sources.LEAGUES if not wanted or e[0] in wanted]
+    shutil.rmtree(DATA, ignore_errors=True)
+    odds = sources.upcoming_odds()
+    built = {}
+    with ProcessPoolExecutor(4) as pool:
+        jobs = {pool.submit(build_league, e, odds): e[0] for e in entries}
+        for job in as_completed(jobs):
+            try:
+                built[jobs[job]] = job.result()
+            except Exception:  # ligi moja ikishindwa, nyingine ziendelee
+                print(f"{jobs[job]} imeshindwa:", flush=True)
+                traceback.print_exc()
+    # ligi nyingi zikikosa, ni bora kuacha website ya zamani ilivyo
+    if len(built) < len(entries) * 0.7:
+        sys.exit(f"Ligi {len(built)} tu kati ya {len(entries)} zimejengwa")
+    write(DATA / "index.json", {
         "updated": datetime.now(timezone.utc).isoformat(),
-        "leagues": {code: name for code, (name, _) in engine.LEAGUES.items()},
+        "leagues": [built[e[0]] for e in entries if built.get(e[0])],
     })
 
 

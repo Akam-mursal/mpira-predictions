@@ -1,234 +1,26 @@
-"""Data na model za uchambuzi wa mechi (inatumiwa na build.py)."""
-import csv
-import io
-import json
+"""Model na uchambuzi wa mechi za ligi moja (inatumiwa na build.py)."""
 import math
-import threading
-import time
-import urllib.request
 from datetime import date, datetime, timedelta, timezone
-from urllib.error import HTTPError
 
 import markets
 
-TTL = 600  # data ya msimu huu husomwa upya kila dakika 10
 MAX_GOALS = 10
-
-# code: (jina, slug ya fixturedownload.com)
-LEAGUES = {
-    "E0": ("England - Premier League", "epl"),
-    "E1": ("England - Championship", "championship"),
-    "SP1": ("Spain - La Liga", "la-liga"),
-    "I1": ("Italy - Serie A", "serie-a"),
-    "D1": ("Germany - Bundesliga", "bundesliga"),
-    "F1": ("France - Ligue 1", "ligue-1"),
-    "N1": ("Netherlands - Eredivisie", "eredivisie"),
-    "P1": ("Portugal - Primeira Liga", "primeira-liga"),
-}
-
-# Majina ya fixturedownload.com -> majina ya football-data.co.uk
-ALIASES = {
-    "Man Utd": "Man United", "Spurs": "Tottenham",
-    "Athletic Club": "Ath Bilbao", "Atlético de Madrid": "Ath Madrid", "CA Osasuna": "Osasuna",
-    "Deportivo Alavés": "Alaves", "Elche CF": "Elche", "FC Barcelona": "Barcelona", "Getafe CF": "Getafe",
-    "Levante UD": "Levante", "Málaga CF": "Malaga", "R. Racing Club": "Santander", "Rayo Vallecano": "Vallecano",
-    "RC Deportivo": "La Coruna", "RCD Espanyol de Barcelona": "Espanol", "Real Betis": "Betis",
-    "Real Sociedad": "Sociedad", "Sevilla FC": "Sevilla", "Valencia CF": "Valencia", "Villarreal CF": "Villarreal",
-    "Internazionale": "Inter",
-    "1. FC Köln": "FC Koln", "1. FC Union Berlin": "Union Berlin", "1. FSV Mainz 05": "Mainz",
-    "Bayer 04 Leverkusen": "Leverkusen", "Borussia Dortmund": "Dortmund", "Borussia Mönchengladbach": "M'gladbach",
-    "Eintracht Frankfurt": "Ein Frankfurt", "FC Augsburg": "Augsburg", "FC Bayern München": "Bayern Munich",
-    "FC Schalke 04": "Schalke 04", "Hamburger SV": "Hamburg", "SC Paderborn 07": "Paderborn",
-    "Sport-Club Freiburg": "Freiburg", "SV Elversberg": "Elversberg", "SV Werder Bremen": "Werder Bremen",
-    "TSG Hoffenheim": "Hoffenheim", "VfB Stuttgart": "Stuttgart",
-    "AJ Auxerre": "Auxerre", "Angers SCO": "Angers", "AS Monaco": "Monaco", "ESTAC Troyes": "Troyes",
-    "FC Lorient": "Lorient", "Havre Athletic Club": "Le Havre", "Le Mans FC": "Le Mans", "LOSC Lille": "Lille",
-    "OGC Nice": "Nice", "Olympique de Marseille": "Marseille", "Olympique Lyonnais": "Lyon",
-    "Paris Saint-Germain": "Paris SG", "RC Lens": "Lens", "RC Strasbourg Alsace": "Strasbourg",
-    "Stade Brestois 29": "Brest", "Stade Rennais FC": "Rennes", "Toulouse FC": "Toulouse",
-    "Birmingham City": "Birmingham", "Blackburn Rovers": "Blackburn", "Bolton Wanderers": "Bolton",
-    "Cardiff City": "Cardiff", "Charlton Athletic": "Charlton", "Derby County": "Derby", "Lincoln City": "Lincoln",
-    "Norwich City": "Norwich", "Preston North End": "Preston", "Queens Park Rangers": "QPR",
-    "Stoke City": "Stoke", "Swansea City": "Swansea", "West Bromwich Albion": "West Brom",
-    "West Ham United": "West Ham", "Wolverhampton Wanderers": "Wolves",
-    "ADO Den Haag": "Den Haag", "AZ": "AZ Alkmaar", "Excelsior Rotterdam": "Excelsior", "FC Groningen": "Groningen",
-    "FC Twente": "Twente", "FC Utrecht": "Utrecht", "Fortuna Sittard": "For Sittard", "N.E.C. Nijmegen": "Nijmegen",
-    "PEC Zwolle": "Zwolle", "PSV": "PSV Eindhoven", "SC Cambuur": "Cambuur", "sc Heerenveen": "Heerenveen",
-    "Willem II": "Willem II",
-    "Académico": "Academico Viseu", "Casa Pia AC": "Casa Pia", "CD Nacional": "Nacional",
-    "Estoril Praia": "Estoril", "Estrela Amadora": "Estrela", "FC Alverca": "Alverca", "FC Arouca": "Arouca",
-    "FC Famalicão": "Famalicao", "FC Porto": "Porto", "Gil Vicente FC": "Gil Vicente", "Marítimo M.": "Maritimo",
-    "Moreirense FC": "Moreirense", "Rio Ave FC": "Rio Ave", "SC Braga": "Sp Braga", "SL Benfica": "Benfica",
-    "Sporting CP": "Sp Lisbon", "Vitória SC": "Guimaraes",
-}
-
-_cache = {}
-_locks = {}
-_guard = threading.Lock()
+CALENDAR_YEAR = {"BRA", "BRA2", "ARG", "USA", "COL", "CHI", "PER", "ECU", "CHN", "NOR", "SWE"}
+BACKTEST_LIMIT = 250
+UPCOMING_LIMIT = 30
 
 
-def cached(key, ttl, loader):
-    """Rudisha data ya cache; chanzo kikishindwa, tumia nakala ya zamani."""
-    with _guard:
-        lock = _locks.setdefault(key, threading.Lock())
-    with lock:
-        hit = _cache.get(key)
-        if hit and (ttl is None or time.time() - hit[0] < ttl):
-            return hit[1]
-        try:
-            value = loader()
-        except Exception as error:
-            if hit:
-                print("Imeshindwa kusasisha", key, error)
-                return hit[1]
-            raise
-        _cache[key] = (time.time(), value)
-        return value
+def years_before(day, years):
+    return day.replace(year=day.year - years)
 
 
-def fetch(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read().decode("utf-8-sig", errors="replace")
+def season_start(league_id, today):
+    month = 1 if league_id in CALENDAR_YEAR else 7
+    return date(today.year if today.month >= month else today.year - 1, month, 1)
 
 
-def number(text):
-    try:
-        return float(text)
-    except (TypeError, ValueError):
-        return None
-
-
-def parse_date(text):
-    for fmt in ("%d/%m/%Y", "%d/%m/%y"):
-        try:
-            return datetime.strptime(text, fmt).date()
-        except ValueError:
-            pass
-    return None
-
-
-def market_probs(row):
-    odds = [number(row.get(k)) for k in ("AvgH", "AvgD", "AvgA")]
-    if not all(odds):
-        return None
-    inverse = [1 / o for o in odds]
-    return [v / sum(inverse) for v in inverse]
-
-
-def current_start():
-    today = date.today()
-    return today.year if today.month >= 7 else today.year - 1
-
-
-def season_matches(league, start):
-    code = f"{start % 100:02d}{(start + 1) % 100:02d}"
-
-    def load():
-        try:
-            text = fetch(f"https://www.football-data.co.uk/mmz4281/{code}/{league}.csv")
-        except HTTPError as error:
-            if error.code == 404 and start == current_start():  # msimu mpya bado haujaanza
-                return []
-            raise
-        matches = []
-        for row in csv.DictReader(io.StringIO(text)):
-            day = parse_date(row.get("Date", ""))
-            hg, ag = number(row.get("FTHG")), number(row.get("FTAG"))
-            if day is None or hg is None or ag is None:
-                continue
-            matches.append({
-                "date": day, "home": row["HomeTeam"], "away": row["AwayTeam"],
-                "hg": int(hg), "ag": int(ag), "season": start, "market": market_probs(row),
-                "hst": number(row.get("HST")), "ast": number(row.get("AST")),
-                **{k.lower(): None if number(row.get(k)) is None else int(number(row.get(k)))
-                   for k in ("HC", "AC", "HY", "AY", "HR", "AR")},
-            })
-        return matches
-
-    return cached(("season", league, start), TTL if start == current_start() else None, load)
-
-
-def schedule(league):
-    def load():
-        try:
-            url = f"https://fixturedownload.com/feed/json/{LEAGUES[league][1]}-{current_start()}"
-            rows = json.loads(fetch(url))
-        except Exception as error:  # huzuia baadhi ya seva (mf. GitHub Actions)
-            print(f"fixturedownload haipatikani ({error}); natumia ESPN", flush=True)
-            return markets.fixtures(league)
-        games = []
-        for row in rows:
-            kickoff = datetime.strptime(row["DateUtc"], "%Y-%m-%d %H:%M:%SZ").replace(tzinfo=timezone.utc)
-            games.append({
-                "kickoff": kickoff,
-                "home": ALIASES.get(row["HomeTeam"], row["HomeTeam"]),
-                "away": ALIASES.get(row["AwayTeam"], row["AwayTeam"]),
-                "hg": row["HomeTeamScore"], "ag": row["AwayTeamScore"],
-            })
-        return games
-
-    return cached(("schedule", league), TTL, load)
-
-
-def upcoming_odds():
-    def load():
-        rows = csv.DictReader(io.StringIO(fetch("https://www.football-data.co.uk/fixtures.csv")))
-        return {(r["Div"], r["HomeTeam"], r["AwayTeam"]): market_probs(r) for r in rows}
-
-    try:
-        return cached("fixtures", TTL, load)
-    except Exception:
-        return {}
-
-
-def all_matches(league):
-    """Misimu 6: ya zamani kwa head to head, 3 ya mwisho kwa model."""
-    matches = []
-    for start in range(current_start() - 5, current_start() + 1):
-        matches += [dict(m) for m in season_matches(league, start)]
-    # Matokeo mapya ambayo football-data bado haijayaweka
-    seen = {(m["home"], m["away"]) for m in matches if m["season"] == current_start()}
-    try:
-        for g in schedule(league):
-            if g["hg"] is not None and (g["home"], g["away"]) not in seen:
-                matches.append({
-                    "date": g["kickoff"].date(), "home": g["home"], "away": g["away"],
-                    "hg": g["hg"], "ag": g["ag"], "season": current_start(), "market": None,
-                    "hst": None, "ast": None, "hc": None, "ac": None,
-                })
-    except Exception as error:
-        print("Ratiba haipatikani:", error)
-    markets.attach_espn(matches, league, current_start())
-    return sorted(matches, key=lambda m: m["date"])
-
-
-def fit(matches, as_of):
-    """Model ya Poisson: nguvu ya ushambuliaji/ulinzi, mechi za karibu zina uzito zaidi."""
-    start = current_start() - 2
-    data = []
-    for m in matches:
-        if m["date"] < as_of and m["season"] >= start:
-            weight = 0.5 ** ((as_of - m["date"]).days / 240)
-            data.append((m["home"], m["away"], m["hg"], m["ag"], weight))
-    if len(data) < 50:
-        raise ValueError("Data haitoshi kutengeneza model")
-    last_season = {t for m in matches if m["season"] == current_start() - 1 for t in (m["home"], m["away"])}
-    teams = {t for m in matches for t in (m["home"], m["away"])}
-    # Timu mpya kwenye ligi huanzia chini kidogo ya wastani
-    priors = ({t: 1.0 if t in last_season else 0.8 for t in teams},
-              {t: 1.0 if t in last_season else 1.2 for t in teams})
-    return markets.fit_rates(data, 4, priors, 30)
-
-
-def models_for(league, matches, as_of):
-    signature = (len(matches), sum(1 for m in matches if "hp" in m), sum(1 for m in matches if "hsub" in m))
-
-    def load():
-        return {"goals": fit(matches, as_of),
-                "extras": markets.fit_extras(matches, as_of, current_start() - 2)}
-
-    return cached(("models", league, as_of, signature), None, load)
+def result_of(hg, ag):
+    return "H" if hg > ag else "A" if ag > hg else "D"
 
 
 def predict(model, home, away):
@@ -279,37 +71,75 @@ def evaluate(models, home, away, match=None, calibration=None):
     return prediction, result
 
 
-def best_of_match(categories):
-    """Option bora ya mechi: uwezekano, ukitoa kiasi ambacho kipengele kilijisifu kupita kiasi huko nyuma."""
-    def score(c):
-        history = c["history"]
-        penalty = max(0, history["said"] - history["actual"]) if history else 0
-        return c["pick"]["p"] - penalty
+def _score(category):
+    """Uwezekano, ukitoa kiasi ambacho kipengele kilijisifu kupita kiasi huko nyuma."""
+    history = category["history"]
+    penalty = max(0, history["said"] - history["actual"]) if history else 0
+    return category["pick"]["p"] - penalty
 
-    # red card na penalti karibu kila mara ni "Hapana", kwa hiyo hazina thamani kama chaguo kuu
-    eligible = [c for c in categories
-                if c["id"] not in ("reds", "pens") and c["pick"]["p"] <= markets.MAX_PICK]
+
+def best_of(categories, ids=None):
+    """Option bora kati ya vipengele `ids`; bila ids, vipengele vyote vyenye thamani."""
+    if ids is None:
+        # red card na penalti karibu kila mara ni "Hapana", kwa hiyo hazina thamani kama chaguo kuu
+        ids = [c["id"] for c in categories if c["id"] not in ("reds", "pens")]
+    found = [c for c in categories if c["id"] in ids]
+    eligible = [c for c in found if c["pick"]["p"] <= markets.MAX_PICK] or found
     if not eligible:
         return None
-    best = max(eligible, key=score)
-    return {"id": best["id"], **best["pick"]}
+    best = max(eligible, key=_score)
+    return {"id": best["id"], **best["pick"], "hit": best["hit"]}
 
 
-def result_of(hg, ag):
-    return "H" if hg > ag else "A" if ag > hg else "D"
+class League:
+    def __init__(self, league_id, matches, upcoming, today=None):
+        self.id = league_id
+        self.matches = matches
+        self.today = today or date.today()
+        self.start = season_start(league_id, self.today)
+        self.upcoming = upcoming
+        self._models = {}
+        self._calibration = {}
 
+    def fit(self, as_of):
+        """Model ya Poisson: nguvu ya ushambuliaji/ulinzi, mechi za karibu zina uzito zaidi."""
+        first = years_before(self.start, 2)
+        data = [(m["home"], m["away"], m["hg"], m["ag"], 0.5 ** ((as_of - m["date"]).days / 240))
+                for m in self.matches if first <= m["date"] < as_of]
+        if len(data) < 50:
+            raise ValueError("Data haitoshi kutengeneza model")
+        previous = years_before(self.start, 1)
+        established = {t for m in self.matches if previous <= m["date"] < self.start for t in (m["home"], m["away"])}
+        teams = {t for m in self.matches + self.upcoming for t in (m["home"], m["away"])}
+        # Timu mpya kwenye ligi huanzia chini kidogo ya wastani
+        priors = ({t: 1.0 if t in established else 0.8 for t in teams},
+                  {t: 1.0 if t in established else 1.2 for t in teams})
+        return markets.fit_rates(data, 4, priors, 30)
 
-def backtest(league):
-    """Prediction za mechi zilizopita za msimu huu, kwa kutumia data ya kabla ya siku husika tu."""
-    matches = all_matches(league)
-    played = [m for m in matches if m["season"] == current_start()]
-    key = ("backtest", league, len(played), sum(m["hg"] * 31 + m["ag"] for m in played),
-           sum(1 for m in played if "hp" in m), sum(1 for m in played if "hsub" in m))
+    def models(self, as_of):
+        if as_of not in self._models:
+            self._models[as_of] = {"goals": self.fit(as_of),
+                                   "extras": markets.fit_extras(self.matches, as_of, years_before(self.start, 2))}
+        return self._models[as_of]
 
-    def load():
+    def teams(self):
+        """Timu za msimu huu; mwanzoni mwa msimu zinajumuishwa za mwaka uliopita."""
+        current = [m for m in self.matches if m["date"] >= self.start]
+        if len(current) < 40:
+            current = [m for m in self.matches if m["date"] >= self.today - timedelta(days=365)]
+        return sorted({t for m in current + self.upcoming for t in (m["home"], m["away"])})
+
+    def backtest(self):
+        """Prediction za mechi zilizopita, kwa kutumia data ya kabla ya siku husika tu."""
+        played = [m for m in self.matches if m["date"] >= self.start]
+        if len(played) < 40:
+            played = self.matches[-80:]
         rows, tally = [], {}
-        for m in played:
-            p, categories = evaluate(models_for(league, matches, m["date"]), m["home"], m["away"], m)
+        for m in played[-BACKTEST_LIMIT:]:
+            try:
+                p, categories = evaluate(self.models(m["date"]), m["home"], m["away"], m)
+            except ValueError:
+                continue
             for c in categories:
                 if c["hit"] is not None:
                     total = tally.setdefault(c["id"], {"n": 0, "said": 0, "actual": 0})
@@ -318,15 +148,19 @@ def backtest(league):
                     total["actual"] += c["hit"]
             actual = result_of(m["hg"], m["ag"])
             market = None
-            if m["market"]:
+            if m.get("market"):
                 market = "HDA"[m["market"].index(max(m["market"]))] == actual
             rows.append({
                 "date": m["date"].isoformat(), "home": m["home"], "away": m["away"],
                 "score": f"{m['hg']}-{m['ag']}", "probs": p["probs"], "pick": p["pick"],
+                "best": best_of(categories),
                 "actual": actual, "hit": p["pick"] == actual, "marketHit": market,
                 "exact": p["scores"][0]["score"] == f"{m['hg']}-{m['ag']}",
             })
         rate = lambda values: sum(values) / len(values) if values else None
+        self._calibration = {
+            k: {**v, "said": v["said"] / v["n"], "actual": v["actual"] / v["n"]} for k, v in tally.items()
+        }
         return {
             "rows": rows[::-1],
             "count": len(rows),
@@ -334,42 +168,79 @@ def backtest(league):
             "marketAccuracy": rate([r["marketHit"] for r in rows if r["marketHit"] is not None]),
             "homeBaseline": rate([r["actual"] == "H" for r in rows]),
             "exact": rate([r["exact"] for r in rows]),
-            "categories": {
-                k: {**v, "said": v["said"] / v["n"], "actual": v["actual"] / v["n"]} for k, v in tally.items()
-            },
+            "categories": self._calibration,
         }
 
-    return cached(key, None, load)
+    def overview(self):
+        """Mechi zijazo na chaguo kwa kila kichujio cha website. Ita baada ya backtest()."""
+        models = self.models(self.today + timedelta(days=1))
+        upcoming = []
+        for g in sorted(self.upcoming, key=lambda g: g["kickoff"])[:UPCOMING_LIMIT]:
+            p, categories = evaluate(models, g["home"], g["away"], calibration=self._calibration)
+            upcoming.append({
+                **g, "probs": p["probs"], "pick": p["pick"], "score": p["scores"][0]["score"],
+                "picks": {
+                    "all": best_of(categories),
+                    "result": best_of(categories, ("result", "double")),
+                    "subs": best_of(categories, ("subs",)),
+                    "cards": best_of(categories, ("yellows",)) or best_of(categories, ("reds",)),
+                },
+            })
+        last = self.matches[-1]
+        return {
+            "upcoming": upcoming, "teams": self.teams(),
+            "latest": {"date": last["date"].isoformat(), "home": last["home"], "away": last["away"],
+                       "score": f"{last['hg']}-{last['ag']}"},
+            "updated": datetime.now(timezone.utc).isoformat(),
+        }
 
+    def team_report(self, before, team):
+        games = [m for m in before if team in (m["home"], m["away"])]
+        rows = []
+        for m in games[::-1][:6]:
+            at_home = m["home"] == team
+            gf, ga = (m["hg"], m["ag"]) if at_home else (m["ag"], m["hg"])
+            rows.append({
+                "date": m["date"].isoformat(), "opponent": m["away"] if at_home else m["home"],
+                "venue": "H" if at_home else "A", "score": f"{gf}-{ga}",
+                "result": "W" if gf > ga else "L" if gf < ga else "D",
+            })
+        season = [m for m in games if m["date"] >= self.start]
+        sums = {"points": 0, "gf": 0, "ga": 0}
+        for m in season:
+            gf, ga = (m["hg"], m["ag"]) if m["home"] == team else (m["ag"], m["hg"])
+            sums["gf"] += gf
+            sums["ga"] += ga
+            sums["points"] += 3 if gf > ga else 1 if gf == ga else 0
 
-def team_report(matches, team):
-    games = [m for m in matches if team in (m["home"], m["away"])]
-    rows = []
-    for m in games[::-1][:6]:
-        at_home = m["home"] == team
-        gf, ga = (m["hg"], m["ag"]) if at_home else (m["ag"], m["hg"])
-        rows.append({
-            "date": m["date"].isoformat(), "opponent": m["away"] if at_home else m["home"],
-            "venue": "H" if at_home else "A", "score": f"{gf}-{ga}",
-            "result": "W" if gf > ga else "L" if gf < ga else "D",
-        })
-    season = [m for m in games if m["season"] == current_start()]
-    sums = {"points": 0, "gf": 0, "ga": 0}
-    for m in season:
-        gf, ga = (m["hg"], m["ag"]) if m["home"] == team else (m["ag"], m["hg"])
-        sums["gf"] += gf
-        sums["ga"] += ga
-        sums["points"] += 3 if gf > ga else 1 if gf == ga else 0
+        def average(home_key, away_key):
+            values = [m.get(home_key if m["home"] == team else away_key) for m in season]
+            values = [v for v in values if v is not None]
+            return sum(values) / len(values) if values else None
 
-    def average(home_key, away_key):
-        values = [m[home_key] if m["home"] == team else m[away_key] for m in season]
-        values = [v for v in values if v is not None]
-        return sum(values) / len(values) if values else None
+        return {
+            "form": rows, "played": len(season), **sums,
+            "shotsOnTarget": average("hst", "ast"), "corners": average("hc", "ac"),
+            "yellows": average("hy", "ay"),
+        }
 
-    return {
-        "form": rows, "played": len(season), **sums,
-        "shotsOnTarget": average("hst", "ast"), "corners": average("hc", "ac"),
-    }
+    def report(self, home, away, day, market=None):
+        """Uchambuzi kamili; `day` tupu maana yake mechi ijayo au ya kufikirika."""
+        as_of = date.fromisoformat(day) if day else self.today + timedelta(days=1)
+        before = [m for m in self.matches if m["date"] < as_of]
+        match = next((m for m in self.matches
+                      if day and m["date"] == as_of and m["home"] == home and m["away"] == away), None)
+        prediction, categories = evaluate(self.models(as_of), home, away, match, self._calibration)
+        for key in ("goals", "pick"):
+            prediction.pop(key)
+        return {
+            "home": home, "away": away, "actual": f"{match['hg']}-{match['ag']}" if match else None,
+            "prediction": prediction, "categories": categories, "best": best_of(categories),
+            "market": market,
+            "homeTeam": self.team_report(before, home),
+            "awayTeam": self.team_report(before, away),
+            "h2h": head_to_head(before, home, away),
+        }
 
 
 def head_to_head(matches, home, away):
@@ -389,52 +260,3 @@ def head_to_head(matches, home, away):
             for m in games[::-1][:10]
         ],
     }
-
-
-def match_report(league, home, away, day):
-    matches = all_matches(league)
-    as_of = date.fromisoformat(day) if day else date.today() + timedelta(days=1)
-    before = [m for m in matches if m["date"] < as_of]
-    models = models_for(league, matches, as_of)
-    teams = models["goals"]["attack"]
-    if home == away or home not in teams or away not in teams:
-        raise ValueError(f"Timu haijulikani: {home} / {away}")
-    match = next((m for m in matches
-                  if day and m["date"] == as_of and m["home"] == home and m["away"] == away), None)
-    prediction, categories = evaluate(models, home, away, match, backtest(league)["categories"])
-    return {
-        "home": home, "away": away, "actual": f"{match['hg']}-{match['ag']}" if match else None,
-        "prediction": prediction, "categories": categories, "best": best_of_match(categories),
-        "market": None if day else upcoming_odds().get((league, home, away)),
-        "homeTeam": team_report(before, home),
-        "awayTeam": team_report(before, away),
-        "h2h": head_to_head(before, home, away),
-    }
-
-
-def overview(league):
-    matches = all_matches(league)
-    models = models_for(league, matches, date.today() + timedelta(days=1))
-    model = models["goals"]
-    calibration = backtest(league)["categories"]
-    now = datetime.now(timezone.utc)
-    upcoming = []
-    for g in sorted(schedule(league), key=lambda g: g["kickoff"]):
-        live_window = g["kickoff"] > now - timedelta(hours=3)
-        if g["hg"] is None and live_window and g["home"] in model["attack"] and g["away"] in model["attack"]:
-            p, categories = evaluate(models, g["home"], g["away"], calibration=calibration)
-            upcoming.append({
-                "best": best_of_match(categories),
-                "kickoff": g["kickoff"].isoformat(), "home": g["home"], "away": g["away"],
-                "probs": p["probs"], "pick": p["pick"], "score": p["scores"][0]["score"],
-            })
-        if len(upcoming) == 20:
-            break
-    teams = sorted({t for m in matches if m["season"] == current_start() for t in (m["home"], m["away"])})
-    return {
-        "upcoming": upcoming, "teams": teams, "lastResult": matches[-1]["date"].isoformat(),
-        "updated": now.isoformat(),
-        "espn": {k: v for k, v in markets.espn(league, current_start()).items() if k in ("done", "total", "busy")},
-    }
-
-
