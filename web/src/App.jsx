@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { I18n, translator } from './i18n.js';
-import { Calendar, Chart, Search } from './icons.jsx';
+import { Calendar, Chart, Emblem, Search } from './icons.jsx';
 import { toMatches, toRolloverRows, useIndex, useLeague } from './data.js';
 import AccuracyTab from './AccuracyTab.jsx';
 import AnalyseTab from './AnalyseTab.jsx';
@@ -23,10 +23,29 @@ function useStored(key, initial) {
   return [value, setValue];
 }
 
+function useStoredUser() {
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('akam.user') || 'null'); } catch { return null; }
+  });
+  useEffect(() => {
+    try {
+      if (user) localStorage.setItem('akam.user', JSON.stringify(user));
+      else localStorage.removeItem('akam.user');
+    } catch { /* hali ya faragha */ }
+  }, [user]);
+  return [user, setUser];
+}
+
 export default function App() {
   const [theme, setTheme] = useStored('akam.theme', 'dark');
   const [lang, setLang] = useStored('akam.lang', navigator.language.startsWith('sw') ? 'sw' : 'en');
   const [savedLeague, setLeague] = useStored('akam.league', 'E0');
+  const [user, setUser] = useStoredUser();
+  const [booting, setBooting] = useState(true);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState('');
   const [tab, setTab] = useState('upcoming');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -48,6 +67,10 @@ export default function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#040a06' : '#f3fcf7');
   }, [theme]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    const timer = setTimeout(() => setBooting(false), 1200);
+    return () => clearTimeout(timer);
+  }, []);
 
   // kitufe cha "back" cha simu kifunge uchambuzi, si kuondoka kwenye website
   const open = useCallback((home, away, date) => {
@@ -103,6 +126,61 @@ export default function App() {
   }
 
   const selectLeague = id => { setLeague(id); setPage(0); setQuery(''); setSelection({}); setPicking(false); };
+  const signUp = event => {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (trimmed.length < 2) return setAuthError(t('signupNameError'));
+    if (!/.+@.+\..+/.test(email.trim())) return setAuthError(t('signupEmailError'));
+    if (password.length < 6) return setAuthError(t('signupPasswordError'));
+    setAuthError('');
+    setUser({ name: trimmed, email: email.trim().toLowerCase(), joinedAt: new Date().toISOString() });
+  };
+
+  if (!user) {
+    return (
+      <I18n.Provider value={i18n}>
+        <div className="entry-screen">
+          <div className="entry-card">
+            <div className="entry-brand">
+              <Emblem size={42} />
+              <h1>Akam <span>Stats</span></h1>
+              <p>{t('entrySubtitle')}</p>
+            </div>
+            {booting ? (
+              <div className="entry-boot">
+                <span className="entry-spinner" />
+                <b>{t('entryBooting')}</b>
+                <button type="button" className="icon-button" onClick={() => location.reload()}>{t('reloadPage')}</button>
+              </div>
+            ) : (
+              <form className="entry-form" onSubmit={signUp}>
+                <label>
+                  <span>{t('signupName')}</span>
+                  <input value={name} onChange={e => setName(e.target.value)} autoComplete="name" />
+                </label>
+                <label>
+                  <span>{t('signupEmail')}</span>
+                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
+                </label>
+                <label>
+                  <span>{t('signupPassword')}</span>
+                  <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" />
+                </label>
+                {authError && <p className="entry-error">{authError}</p>}
+                <button type="submit" className="primary">{t('signupButton')}</button>
+                <div className="entry-actions">
+                  <button type="button" className="icon-button" onClick={() => location.reload()}>{t('reloadPage')}</button>
+                  <button type="button" className="icon-button" onClick={() => setLang(lang === 'sw' ? 'en' : 'sw')}>
+                    {lang === 'sw' ? 'English' : 'Kiswahili'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </I18n.Provider>
+    );
+  }
 
   return (
     <I18n.Provider value={i18n}>
