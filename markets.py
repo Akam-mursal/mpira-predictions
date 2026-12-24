@@ -5,7 +5,7 @@ import threading
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 CACHE_DIR = Path(__file__).parent / "cache"
@@ -141,6 +141,30 @@ def attach_espn(matches, league, season_start):
                     if info[key]:
                         m[names[0]], m[names[1]] = info[key]
     return {"done": state["done"], "total": state["total"], "loading": state["busy"]}
+
+
+def fixtures(league):
+    """Ratiba ya mwezi uliopita hadi miwili ijayo (mbadala wa fixturedownload.com)."""
+    base = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{ESPN_LEAGUES[league]}"
+    today = date.today()
+    games = []
+    for offset in (-1, 0, 1, 2):
+        year, month = divmod(today.year * 12 + today.month - 1 + offset, 12)
+        for event in _get(f"{base}/scoreboard?dates={year}{month + 1:02d}&limit=500").get("events", []):
+            sides = {c["homeAway"]: c for c in event["competitions"][0]["competitors"]}
+            names = {side: c["team"]["displayName"] for side, c in sides.items()}
+            status = event["status"]["type"]
+            if status.get("name") in ("STATUS_POSTPONED", "STATUS_CANCELED"):
+                continue
+            done = status.get("completed")
+            games.append({
+                "kickoff": datetime.fromisoformat(event["date"].replace("Z", "+00:00")),
+                "home": ESPN_ALIASES.get(names["home"], names["home"]),
+                "away": ESPN_ALIASES.get(names["away"], names["away"]),
+                "hg": int(sides["home"]["score"]) if done else None,
+                "ag": int(sides["away"]["score"]) if done else None,
+            })
+    return games
 
 
 def fit_rates(data, shrink, priors=None, iterations=25):

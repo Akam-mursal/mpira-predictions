@@ -151,7 +151,12 @@ def season_matches(league, start):
 
 def schedule(league):
     def load():
-        rows = json.loads(fetch(f"https://fixturedownload.com/feed/json/{LEAGUES[league][1]}-{current_start()}"))
+        try:
+            url = f"https://fixturedownload.com/feed/json/{LEAGUES[league][1]}-{current_start()}"
+            rows = json.loads(fetch(url))
+        except Exception as error:  # huzuia baadhi ya seva (mf. GitHub Actions)
+            print(f"fixturedownload haipatikani ({error}); natumia ESPN", flush=True)
+            return markets.fixtures(league)
         games = []
         for row in rows:
             kickoff = datetime.strptime(row["DateUtc"], "%Y-%m-%d %H:%M:%SZ").replace(tzinfo=timezone.utc)
