@@ -33,17 +33,21 @@ export default function MatchCard({ match, onOpen }) {
         {!match.live && countdown && <> · {t('startsIn')} {countdown}</>}
       </span>
       <span className="match-teams">
-        <span className="side"><Crest code={match.homeCode} color={match.homeColor} /><b>{match.homeName}</b></span>
+        <span className="side"><Crest code={match.homeCode} color={match.homeColor} /><b title={match.homeName}>{match.homeName}</b></span>
         <span className="score">
           <small>{match.live ? t('liveNow') : t('predicted')}</small>
           <b className="num">{match.scoreLabel || '–'}</b>
         </span>
-        <span className="side away"><Crest code={match.awayCode} color={match.awayColor} /><b>{match.awayName}</b></span>
+        <span className="side away"><Crest code={match.awayCode} color={match.awayColor} /><b title={match.awayName}>{match.awayName}</b></span>
       </span>
       {match.scorers && (
         <span className="scorer-row">
-          <small>{t('topScorer')}: <b>{match.scorers.home?.player || '–'}</b> ({match.scorers.home?.goals ?? 0})</small>
-          <small><b>{match.scorers.away?.player || '–'}</b> ({match.scorers.away?.goals ?? 0})</small>
+          <small title={`${t('topScorer')}: ${match.scorers.home?.player || '–'} (${match.scorers.home?.goals ?? 0})`}>
+            {t('topScorer')}: <b>{match.scorers.home?.player || '–'}</b> ({match.scorers.home?.goals ?? 0})
+          </small>
+          <small title={`${match.scorers.away?.player || '–'} (${match.scorers.away?.goals ?? 0})`}>
+            <b>{match.scorers.away?.player || '–'}</b> ({match.scorers.away?.goals ?? 0})
+          </small>
         </span>
       )}
       <span className="match-probs">
@@ -56,7 +60,9 @@ export default function MatchCard({ match, onOpen }) {
       {match.market ? (
         <span className="match-market">
           <MarketIcon id={match.market.category} size={14} />
-          <span className="badge">{marketName(match.market.category)}: <b>{option(match.market.label)}</b> · <b className="num">{match.market.odds.toFixed(2)}</b></span>
+          <span className="badge" title={`${marketName(match.market.category)}: ${option(match.market.label)} · ${match.market.odds.toFixed(2)}`}>
+            {marketName(match.market.category)}: <b>{option(match.market.label)}</b> · <b className="num">{match.market.odds.toFixed(2)}</b>
+          </span>
           <Meter value={match.market.confidence} />
           <b className="num">{pct(match.market.confidence)}</b>
         </span>
