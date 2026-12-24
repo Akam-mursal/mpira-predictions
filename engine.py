@@ -1,5 +1,6 @@
 """Model na uchambuzi wa mechi za ligi moja (inatumiwa na build.py)."""
 import math
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
 import markets
@@ -174,11 +175,13 @@ class League:
     def overview(self):
         """Mechi zijazo na chaguo kwa kila kichujio cha website. Ita baada ya backtest()."""
         models = self.models(self.today + timedelta(days=1))
+        team_scorers, league_scorers = self.scorers()
         upcoming = []
         for g in sorted(self.upcoming, key=lambda g: g["kickoff"])[:UPCOMING_LIMIT]:
             p, categories = evaluate(models, g["home"], g["away"], calibration=self._calibration)
             upcoming.append({
                 **g, "probs": p["probs"], "pick": p["pick"], "predictedScore": p["scores"][0]["score"],
+                "scorers": {"home": team_scorers.get(g["home"]), "away": team_scorers.get(g["away"])},
                 "picks": {
                     "all": best_of(categories),
                     "result": best_of(categories, ("result", "double")),
@@ -192,6 +195,7 @@ class League:
             "latest": {"date": last["date"].isoformat(), "home": last["home"], "away": last["away"],
                        "score": f"{last['hg']}-{last['ag']}"},
             "updated": datetime.now(timezone.utc).isoformat(),
+            "topScorers": league_scorers,
         }
 
     def team_report(self, before, team):
@@ -223,6 +227,28 @@ class League:
             "shotsOnTarget": average("hst", "ast"), "corners": average("hc", "ac"),
             "yellows": average("hy", "ay"),
         }
+
+    def scorers(self):
+        first = years_before(self.start, 1)
+        played = [m for m in self.matches if m["date"] >= first]
+        per_team, league = {}, []
+        league_count = Counter()
+        for m in played:
+            for team, key in ((m["home"], "hscorers"), (m["away"], "ascorers")):
+                names = [name for name in m.get(key, []) if name]
+                if not names:
+                    continue
+                counter = per_team.setdefault(team, Counter())
+                for name in names:
+                    counter[name] += 1
+                    league_count[(name, team)] += 1
+        top_team = {}
+        for team, counter in per_team.items():
+            player, goals = counter.most_common(1)[0]
+            top_team[team] = {"player": player, "goals": goals}
+        for (player, team), goals in league_count.most_common(20):
+            league.append({"player": player, "team": team, "goals": goals})
+        return top_team, league
 
     def report(self, home, away, day, market=None):
         """Uchambuzi kamili; `day` tupu maana yake mechi ijayo au ya kufikirika."""

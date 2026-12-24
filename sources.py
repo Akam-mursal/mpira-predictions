@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+import re
 import time
 import urllib.request
 from collections import Counter
@@ -63,6 +64,11 @@ LEAGUES = [
     ("IND", "India", "Super League", "asia", "ind.1", None),
     ("AUS", "Australia", "A-League", "asia", "aus.1", None),
     ("RSA", "South Africa", "Premiership", "africa", "rsa.1", None),
+    ("TRK", "Türkiye", "Turkiye Kupasi", "europe", None, None),
+    ("TUN", "Tunisia", "Ligue 1", "africa", None, None),
+    ("EG2", "Egypt", "2. Division A", "africa", None, None),
+    ("OM1", "Oman", "1st Division League", "asia", None, None),
+    ("ZNL", "Zambia", "National League", "africa", None, None),
     ("CAF", "Africa", "CAF Champions League", "africa", "caf.champions", None),
     ("CFC", "Africa", "CAF Confederation Cup", "africa", "caf.confederation", None),
     ("KEN", "Kenya", "Premier League", "africa", "ken.1", None),
@@ -157,6 +163,26 @@ def _stats(slug, event):
     if not result.get("hsub") or not result.get("asub"):
         result.pop("hsub", None)
         result.pop("asub", None)
+
+    scorer_pattern = re.compile(r"Goal!\s+.*?\.\s+([^(]+?)\s+\(")
+    home_scorers, away_scorers = [], []
+    for key_event in info.get("keyEvents", []):
+        if key_event.get("type", {}).get("text") != "Goal":
+            continue
+        text = key_event.get("text") or ""
+        team = (key_event.get("team") or {}).get("displayName")
+        found = scorer_pattern.search(text)
+        if not found or not team:
+            continue
+        player = found.group(1).strip()
+        if team == event["home"]:
+            home_scorers.append(player)
+        elif team == event["away"]:
+            away_scorers.append(player)
+    if home_scorers:
+        result["hscorers"] = home_scorers
+    if away_scorers:
+        result["ascorers"] = away_scorers
     return result
 
 
@@ -194,7 +220,16 @@ def espn(league_id, slug):
         events = list({e["id"]: e for items in saved["months"].values() for e in items}.values())
 
         oldest = (datetime.now(timezone.utc) - timedelta(days=STATS_DAYS)).isoformat()
-        missing = [e for e in events if e["done"] and e["kickoff"] >= oldest and e["id"] not in saved["stats"]]
+        def needs_refresh(event):
+            cached = saved["stats"].get(event["id"])
+            if cached is None:
+                return True
+            goals = (event.get("hg") or 0) + (event.get("ag") or 0)
+            if goals > 0 and "hscorers" not in cached and "ascorers" not in cached:
+                return True
+            return False
+
+        missing = [e for e in events if e["done"] and e["kickoff"] >= oldest and needs_refresh(e)]
 
         def one(event):
             try:

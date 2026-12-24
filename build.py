@@ -52,6 +52,7 @@ def empty_league_payload(reason):
     return {
         "upcoming": [],
         "teams": [],
+        "topScorers": [],
         "latest": None,
         "updated": datetime.now(timezone.utc).isoformat(),
         "codes": {},

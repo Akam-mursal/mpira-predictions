@@ -111,6 +111,7 @@ export function toMatches(league, filter, formatKickoff) {
         awayCode: away.code, awayName: away.name, awayColor: away.color,
         scoreLabel: m.liveScore || m.predictedScore,
         probs: { home: m.probs[0], draw: m.probs[1], away: m.probs[2] },
+        scorers: m.scorers || null,
         market: pick ? { category: pick.id, label: pick.label, confidence: pick.p, odds: 1 / pick.p } : null,
         allMarket: fallback ? { category: fallback.id, label: fallback.label, confidence: fallback.p, odds: 1 / fallback.p } : null,
         live: Boolean(m.live),

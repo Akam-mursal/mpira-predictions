@@ -7,6 +7,7 @@ import AnalyseTab from './AnalyseTab.jsx';
 import FilterToolbar from './FilterToolbar.jsx';
 import FooterDisclaimer from './FooterDisclaimer.jsx';
 import LeaguePicker from './LeaguePicker.jsx';
+import LeagueTopScorers from './LeagueTopScorers.jsx';
 import MatchCard from './MatchCard.jsx';
 import MatchDetailModal from './MatchDetailModal.jsx';
 import PaginationBar from './PaginationBar.jsx';
@@ -196,6 +197,7 @@ export default function App() {
                 onFilter={v => { setFilter(v); setPage(0); }} matches={matches} accuracy={data.backtest.accuracy}
                 rollover={rollover.summary} />
               <RolloverTracker rows={rollover.rows} summary={rollover.summary} onOpen={open} />
+              <LeagueTopScorers scorers={data.topScorers} />
               <div ref={gridRef} className="fit matches">
                 {empty || (!matches.length && (all.length
                   ? <EmptyState icon={<Search size={28} />} title={t('emptySearch')} hint={t('emptySearchHint')} />

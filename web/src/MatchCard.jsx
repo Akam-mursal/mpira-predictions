@@ -40,6 +40,12 @@ export default function MatchCard({ match, onOpen }) {
         </span>
         <span className="side away"><Crest code={match.awayCode} color={match.awayColor} /><b>{match.awayName}</b></span>
       </span>
+      {match.scorers && (
+        <span className="scorer-row">
+          <small>{t('topScorer')}: <b>{match.scorers.home?.player || '–'}</b> ({match.scorers.home?.goals ?? 0})</small>
+          <small><b>{match.scorers.away?.player || '–'}</b> ({match.scorers.away?.goals ?? 0})</small>
+        </span>
+      )}
       <span className="match-probs">
         {probs.map(([name, value]) => (
           <span key={name} className={value === top ? 'top' : ''}>
