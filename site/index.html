@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Football match predictions, head to head and betting markets analysis. Uchambuzi wa mechi za mpira.">
+<title>MpiraStats</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<link rel="stylesheet" href="style.css">
+<script>
+  // weka theme kabla ya ukurasa kuonekana
+  document.documentElement.dataset.theme = localStorage.theme ||
+    (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+</script>
+</head>
+<body>
+<header>
+  <div class="brand">⚽ <span>Mpira<b>Stats</b></span></div>
+  <div class="tools">
+    <button id="lang" class="pill"></button>
+    <button id="theme" class="pill"></button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <select id="league"></select>
+  <nav id="tabs" class="segmented"></nav>
+</div>
+<div class="status" id="status"></div>
+
+<main id="view"></main>
+
+<footer id="footer"></footer>
+
+<dialog id="detail">
+  <div class="sheet">
+    <div class="sheet-head" id="detailHead"></div>
+    <nav id="detailTabs" class="segmented"></nav>
+    <div class="sheet-body" id="detailBody"></div>
+  </div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
