@@ -37,6 +37,7 @@ The **Today** view groups fixtures and finished scores across available competit
 Africa/Dar_es_Salaam, separately from prediction cards. It includes existing ESPN snapshots and,
 when the configured RapidAPI subscription allows the request, API-Football competitions. Data may
 be delayed; missing competitions or an empty list do not establish that no matches are being played.
+Analysis opens only for matches with an available report; other fixtures are marked unavailable.
 
 ### Optional API-Football via RapidAPI
 

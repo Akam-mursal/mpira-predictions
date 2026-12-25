@@ -160,6 +160,9 @@ main, .panel { flex: 1; min-height: 0; min-width: 0; display: flex; flex-directi
 .today-team b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .today-team .crest { width: 26px; height: 26px; font-size: 9px; }
 .today-match small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today-match-footer { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
+.today-match-footer small:first-child { flex: 1; }
+.today-analysis { flex: none; color: var(--accent-soft); font-weight: 700; font-size: 11px; }
 .kpi-strip .skeleton { display: block; width: 52%; height: 13px; margin: 2px auto; border-radius: 4px; background: linear-gradient(90deg, var(--surface-elevated), var(--border), var(--surface-elevated)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 [hidden] { display: none !important; }

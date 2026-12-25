@@ -93,7 +93,10 @@ export default function App() {
   }
 
   let content;
-  if (tab === 'today') content = <TodayTab />;
+  if (tab === 'today') content = <TodayTab onAnalyse={match => {
+    setLeague(match.leagueId);
+    open(match.home, match.away, match.analysisDate);
+  }} />;
   else if (empty && tab !== 'upcoming') content = <section className="panel">{empty}</section>;
   else if (tab === 'accuracy') content = <AccuracyTab key={entry?.id} league={data} onOpen={open} />;
   else if (tab === 'analyse') {
@@ -132,7 +135,8 @@ export default function App() {
         <FooterDisclaimer meta={meta} />
       </div>
       <LeaguePicker open={picking} leagues={leagues} value={entry?.id} onSelect={selectLeague} onClose={() => setPicking(false)} />
-      <MatchDetailModal leagueId={entry?.id} leagueName={meta.league} league={data} match={detail} onClose={close} />
+      <MatchDetailModal leagueId={entry?.id} leagueName={meta.league} league={data} leagueLoading={league.loading}
+        match={detail} onClose={close} />
     </I18n.Provider>
   );
 }

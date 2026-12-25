@@ -118,6 +118,18 @@ def build_league(entry, odds, api_fixtures=None):
             reports[f"{row['away']}|{row['date']}"] = league.report(home, row["away"], row["date"])
         write(DATA / league_id / f"{index}.json", reports)
 
+    upcoming_keys = {(str(item["id"]), item["home"], item["away"]) for item in upcoming}
+    past_keys = {(row["home"], row["away"], row["date"]) for row in backtest["rows"]}
+    for event in today_events:
+        day = api_football.parse_time(event["kickoff"]).date().isoformat()
+        pair = (event["home"], event["away"])
+        if event["home"] not in teams or event["away"] not in teams or event["home"] == event["away"]:
+            continue
+        if event["finished"] and (*pair, day) in past_keys:
+            event["analysisDate"] = day
+        elif not event["finished"] and (event["id"], *pair) in upcoming_keys:
+            event["analysisDate"] = ""
+
     print(f"{league_id}: zijazo {len(overview['upcoming'])}, zilizopita {backtest['count']}", flush=True)
     return {"id": league_id, "country": country, "name": name, "region": region,
             "upcoming": len(overview["upcoming"]), "stats": sorted(backtest["categories"]), "available": True,

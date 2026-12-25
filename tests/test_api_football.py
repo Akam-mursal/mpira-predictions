@@ -22,7 +22,7 @@ def fixture(status="1H", league=39):
 
 
 def match():
-    return {"home": "Arsenal", "away": "Chelsea", "kickoff": "2026-12-25T13:00:00+00:00",
+    return {"id": "test", "home": "Arsenal", "away": "Chelsea", "kickoff": "2026-12-25T13:00:00+00:00",
             "live": False, "status": "Scheduled", "liveScore": None}
 
 

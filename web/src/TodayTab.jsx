@@ -14,7 +14,7 @@ const darDay = () => {
   return `${part('year')}-${part('month')}-${part('day')}`;
 };
 
-export default function TodayTab() {
+export default function TodayTab({ onAnalyse }) {
   const { t, lang } = useI18n();
   const { data, loading, error, retry } = useToday();
   const [query, setQuery] = useState('');
@@ -73,7 +73,12 @@ export default function TodayTab() {
               <span className="today-team away"><Crest name={match.away} logo={match.awayLogo}
                 code={match.away.slice(0, 3).toUpperCase()} /><b>{match.away}</b></span>
             </div>
-            <small className="muted">{match.status || t('scheduled')} · {match.source}</small>
+            <div className="today-match-footer">
+              <small className="muted">{match.status || t('scheduled')} · {match.source}</small>
+              {match.leagueId && typeof match.analysisDate === 'string'
+                ? <button type="button" className="today-analysis" onClick={() => onAnalyse(match)}>{t('analyse')}</button>
+                : <small className="muted">{t('analysisUnavailable')}</small>}
+            </div>
           </article>
         ))}
       </div>
