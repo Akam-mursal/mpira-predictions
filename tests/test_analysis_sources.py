@@ -78,6 +78,36 @@ class AnalysisSourcesTests(unittest.TestCase):
         with self.assertRaises(sources.SourceUnavailable):
             self.load()
 
+    def test_build_shows_fixtures_without_verified_history_or_predictions(self):
+        entry = ("E2", "England", "League One", "europe", "eng.3", "E2")
+        kickoff = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+        rows = [{"home": "Home FC", "away": "Away FC", "kickoff": kickoff,
+                 "validUntil": (datetime.now(timezone.utc) + timedelta(hours=12)).isoformat()}]
+        with patch.object(build, "DATA", self.root), \
+             patch.object(analysis_sources.open_matchday, "fixtures", return_value=rows):
+            result = build.build_league(entry, {}, [], open_index=[])
+        payload = json.loads((self.root / "E2.json").read_text(encoding="utf-8"))
+        self.assertTrue(result["available"])
+        self.assertEqual(result["upcoming"], 1)
+        self.assertEqual(payload["dataSources"], ["open-matchday"])
+        self.assertFalse(payload["analysisAvailable"])
+        self.assertEqual(payload["results"], [])
+        self.assertEqual(payload["upcoming"][0]["probs"], [None, None, None])
+        self.assertFalse(payload["upcoming"][0]["analysisAvailable"])
+        self.assertEqual(payload["codes"], {"Away FC": "AWA", "Home FC": "HOM"})
+
+    def test_fixture_only_excludes_out_of_season_and_disputed_matches(self):
+        kickoff = NOW + timedelta(days=1)
+        rows = [{"home": "Home FC", "away": "Away FC", "kickoff": kickoff.isoformat()},
+                {"home": "Home FC", "away": "Other FC", "kickoff": "2027-07-01T12:00:00+00:00"}]
+        crosscheck = [{"league": {"id": 17},
+                       "fixture": {"date": kickoff.isoformat(), "status": {"short": "PST"}},
+                       "teams": {"home": {"name": "Home"}, "away": {"name": "Away"}}}]
+        with patch.object(analysis_sources.open_matchday, "fixtures", return_value=rows):
+            _, upcoming = analysis_sources.load("E0", [], self.root, [], [], None, None, NOW,
+                                                history=[], sportdb_rows=crosscheck)
+        self.assertEqual(upcoming, [])
+
     def test_build_refuses_to_publish_when_no_source_discovery_is_verified(self):
         with patch.object(build, "DATA", self.root / "dist"), \
              patch.object(build, "build_history", return_value=[{"verified": False}]), \

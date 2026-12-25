@@ -112,9 +112,10 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
             openliga_fixtures=openliga_fixtures)
     except sources.SourceUnavailable as error:
         print(f"{league_id}: {error}", flush=True)
-        write(DATA / f"{league_id}.json", empty_league_payload(str(error)))
-        return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
-                "available": False, "_today": []}
+        matches, upcoming = analysis_sources.load(
+            league_id, open_index, DATA, api_fixtures or [], free_matches, free_status, free_updated,
+            datetime.now(timezone.utc), history=[], matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows)
+        data_sources = []
     upcoming = sorted(upcoming, key=lambda event: event["kickoff"])[:engine.UPCOMING_LIMIT]
     colors, today_events = {}, []
     names = {name for row in matches for name in (row["home"], row["away"])}
@@ -122,6 +123,15 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
     logos = team_crests.for_teams(names)
     data_sources.extend(sorted({event["provider"] for event in upcoming} - set(data_sources)))
     if not matches:
+        if upcoming:
+            payload = empty_league_payload(None, data_sources)
+            payload.update({"codes": team_codes(sorted(names)), "logos": logos, "analysisAvailable": False,
+                            "upcoming": [{**event, "probs": [None, None, None], "picks": {},
+                                          "predictedScore": None, "analysisAvailable": False}
+                                         for event in upcoming]})
+            write(DATA / f"{league_id}.json", payload)
+            return {"id": league_id, "country": country, "name": name, "region": region,
+                    "upcoming": len(upcoming), "stats": [], "available": True, "_today": today_events}
         reason = "No verified results for the requested season."
         write(DATA / f"{league_id}.json", empty_league_payload(reason, data_sources))
         print(f"{league_id}: no season results", flush=True)

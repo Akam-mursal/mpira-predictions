@@ -99,9 +99,11 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
     teams = {team for row in history for team in (row["home"], row["away"])}
     upcoming = []
 
-    def add(identifier, kickoff_value, home_name, away_name, provider, valid_until=None):
+    def add(identifier, kickoff_value, home_name, away_name, provider, valid_until=None, fixture_only=False):
         kickoff = api_football.parse_time(kickoff_value)
         home, away = _team(home_name, teams), _team(away_name, teams)
+        if fixture_only and not teams:
+            home, away = home_name.strip(), away_name.strip()
         if not kickoff or kickoff <= now or not season_date(league_id, kickoff.date()) or not home or not away or home == away:
             return
         if any(row["home"] == home and row["away"] == away
@@ -140,7 +142,8 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
             except (KeyError, TypeError):
                 continue
     matchday_rows = open_matchday.fixtures(league_id, matchday_snapshot, now)
-    conflicts = sportdb.conflicts(league_id, matchday_rows, sportdb_rows, teams, _team)
+    fixture_teams = teams or {name for row in matchday_rows for name in (row["home"], row["away"])}
+    conflicts = sportdb.conflicts(league_id, matchday_rows, sportdb_rows, fixture_teams, _team)
     if conflicts:
         print(f"{league_id}: excluded {len(conflicts)} fixtures conflicting with SportDB", flush=True)
     for index, row in enumerate(matchday_rows):
@@ -153,5 +156,5 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
                 and api_football.parse_time(item["kickoff"]).date() == kickoff.date() for item in upcoming):
             continue
         add(f"matchday-{league_id}-{row['kickoff']}-{row['home']}-{row['away']}",
-            row["kickoff"], row["home"], row["away"], "open-matchday", row.get("validUntil"))
+            row["kickoff"], row["home"], row["away"], "open-matchday", row.get("validUntil"), fixture_only=True)
     return history, upcoming
