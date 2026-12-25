@@ -14,7 +14,7 @@ export default function SubHeaderNav({ tab, onTab, meta }) {
           <>
             <span><i className="live" />{t('updated')} <b className="num">{meta.updatedAt}</b></span>
             <span>{t('latestResult')}: <b className="num">{meta.latestResult || '–'}</b></span>
-            <span className="wide">{t('source')}: {meta.sourceNote}</span>
+            <span className="source-meta">{t('source')}: {meta.sourceNote}</span>
           </>
         ) : <span>{t('noMeta')}</span>}
       </p>

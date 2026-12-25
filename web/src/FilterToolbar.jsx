@@ -3,7 +3,7 @@ import { Close, Search } from './icons.jsx';
 
 export const FILTERS = [['all', 'all'], ['result', 'resultFilter'], ['subs', 'subsFilter'], ['cards', 'cardsFilter']];
 
-export default function FilterToolbar({ query, onQuery, filter, onFilter, matches, accuracy, rollover }) {
+export default function FilterToolbar({ query, onQuery, filter, onFilter, matches, accuracy, loading = false }) {
   const { t } = useI18n();
   const picks = matches.filter(m => m.market).map(m => m.market.confidence);
   const filters = [...FILTERS, ['rollover', 'rolloverFilter']];
@@ -11,7 +11,7 @@ export default function FilterToolbar({ query, onQuery, filter, onFilter, matche
     ['matches', matches.length],
     ['avgConfidence', pct(picks.length ? picks.reduce((a, b) => a + b, 0) / picks.length : null)],
     ['strong', picks.filter(p => p >= 0.7).length],
-    [rollover?.total ? 'rolloverWL' : 'modelAccuracy', rollover?.total ? `${rollover.win}/${rollover.loss}` : pct(accuracy)],
+    ['modelAccuracy', pct(accuracy)],
   ];
   return (
     <div className="toolbar">
@@ -29,8 +29,13 @@ export default function FilterToolbar({ query, onQuery, filter, onFilter, matche
           ))}
         </div>
       </div>
-      <dl className="kpi-strip">
-        {kpis.map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd className="num">{value}</dd></div>)}
+      <dl className="kpi-strip" aria-busy={loading}>
+        {kpis.map(([key, value]) => (
+          <div key={key}>
+            <dt>{t(key)}</dt>
+            <dd className="num">{loading ? <span className="skeleton" aria-label={t('loading')} /> : value}</dd>
+          </div>
+        ))}
       </dl>
     </div>
   );

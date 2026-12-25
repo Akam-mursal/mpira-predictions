@@ -50,13 +50,14 @@ def team_codes(names):
     return codes
 
 
-def empty_league_payload(reason):
+def empty_league_payload(reason, data_sources=()):
     return {
         "upcoming": [],
         "teams": [],
         "topScorers": [],
         "latest": None,
         "updated": datetime.now(timezone.utc).isoformat(),
+        "dataSources": list(data_sources),
         "codes": {},
         "colors": {},
         "backtest": {
@@ -74,11 +75,12 @@ def empty_league_payload(reason):
 
 def build_league(entry, odds):
     league_id, country, name, region, _, code = entry
+    data_sources = (["ESPN"] if entry[4] else []) + (["football-data.co.uk"] if code else [])
     matches, upcoming, colors = sources.load(entry)
     # ligi ambayo chanzo hakina matokeo mapya wala ratiba haionyeshwi
     if not upcoming and (not matches or (date.today() - matches[-1]["date"]).days > STALE_DAYS):
         reason = "No recent free-source data for this league yet."
-        write(DATA / f"{league_id}.json", empty_league_payload(reason))
+        write(DATA / f"{league_id}.json", empty_league_payload(reason, data_sources))
         print(f"{league_id}: imewekwa tupu, hakuna data mpya", flush=True)
         return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
                 "available": False}
@@ -87,7 +89,9 @@ def build_league(entry, odds):
     overview = league.overview()
     teams = overview["teams"]
     codes = team_codes(sorted(set(teams) | {t for r in backtest["rows"] for t in (r["home"], r["away"])}))
-    write(DATA / f"{league_id}.json", {**overview, "codes": codes, "colors": colors, "backtest": backtest})
+    write(DATA / f"{league_id}.json", {
+        **overview, "codes": codes, "colors": colors, "backtest": backtest, "dataSources": data_sources,
+    })
 
     # faili moja kwa kila timu ya nyumbani: mechi zote inazoweza kucheza + zilizochezwa
     past = {}

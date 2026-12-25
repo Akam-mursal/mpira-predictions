@@ -1,5 +1,6 @@
 import { useI18n } from './i18n.js';
-import { Down, Emblem, Globe, Moon, Shield, Sun } from './icons.jsx';
+import { Down, Emblem, Globe, Moon, Sun } from './icons.jsx';
+import LeagueFlag from './LeagueFlag.jsx';
 
 export default function TopHeader({ league, onLeague, onLanguage, theme, onTheme }) {
   const { t, lang } = useI18n();
@@ -10,7 +11,7 @@ export default function TopHeader({ league, onLeague, onLanguage, theme, onTheme
         <h1>Akam <span>Stats</span></h1>
       </div>
       <button type="button" className="league-badge" onClick={onLeague} aria-haspopup="dialog">
-        <Shield size={16} />
+        {league && <LeagueFlag country={league.country} size={18} />}
         <span>{league ? `${league.country} · ${league.name}` : t('league')}</span>
         <Down size={14} />
       </button>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { pct, useI18n } from './i18n.js';
 import { Check, Clock, Close, Down } from './icons.jsx';
 
-export default function RolloverTracker({ rows, summary, onOpen }) {
+export default function RolloverTracker({ rows, summary, onOpen, loading = false }) {
   const { t, dateTime, date } = useI18n();
   const [open, setOpen] = useState(false);
   const dialogRef = useRef(null);
@@ -16,7 +16,12 @@ export default function RolloverTracker({ rows, summary, onOpen }) {
     <>
       <button type="button" className="card rollover-toggle" aria-expanded={open}
         aria-haspopup="dialog" aria-controls="rollover-dialog" onClick={() => setOpen(true)}>
-        <span><strong>{t('rolloverTarget')}</strong><small>{t('todayRollover')}</small></span>
+        <span>
+          <strong>{t('rolloverTarget')}</strong>
+          <small>{loading ? t('loading') : rows.length
+            ? `${t('liveNow')} ${summary.live} · ${t('pending')} ${summary.pending} · ${t('win')} ${summary.win} · ${t('loss')} ${summary.loss}`
+            : t('noRollover')}</small>
+        </span>
         <Down size={16} />
       </button>
       <dialog ref={dialogRef} className="dialog rollover-dialog" id="rollover-dialog"
@@ -38,10 +43,10 @@ export default function RolloverTracker({ rows, summary, onOpen }) {
             <div className="row">
               <strong>{t('modelRolloverHeading')}</strong>
               <small className="num">
-                {t('liveNow')} {summary.live} · {t('pending')} {summary.pending} · {t('win')} {summary.win} · {t('loss')} {summary.loss}
+                {loading ? t('loading') : `${t('liveNow')} ${summary.live} · ${t('pending')} ${summary.pending} · ${t('win')} ${summary.win} · ${t('loss')} ${summary.loss}`}
               </small>
             </div>
-            {!rows.length && <small className="muted">{t('modelRolloverEmpty')}</small>}
+            {!loading && !rows.length && <small className="muted">{t('modelRolloverEmpty')}</small>}
             {!!rows.length && (
               <div className="rollover-list">
                 {rows.slice(0, 6).map(row => (

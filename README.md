@@ -28,6 +28,7 @@ The dashboard also includes:
 - **Kickoff countdown** and **live-match labels/scores** when live feed is available.
 - **League top scorers** and per-match team top scorers built from free match-event data.
 - **Match history** from OpenFootball and International Results national-team records (CC0); competitions and seasons are discovered, and availability varies.
+- Flaticon UIcons, country flags with accessible fallbacks, and dashboard indicators backed by periodically refreshed JSON. The match archive has competition/season filters; current predictions, KPIs, and scorers are not published as historical season snapshots.
 - Empty-state league entries when no recent free-source data is available (for example Tanzania at the moment).
 
 GitHub Actions runs `build.py` every 3 hours and publishes the result to GitHub Pages.

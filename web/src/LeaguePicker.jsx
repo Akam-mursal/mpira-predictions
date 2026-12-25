@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from './i18n.js';
 import { Close, Search, Shield } from './icons.jsx';
+import LeagueFlag from './LeagueFlag.jsx';
 import { EmptyState } from './ui.jsx';
 
 const REGIONS = ['europe', 'americas', 'asia', 'africa'];
@@ -43,7 +44,8 @@ export default function LeaguePicker({ open, leagues, value, onSelect, onClose }
                   {items.map(l => (
                     <button key={l.id} type="button" className={`league-option ${l.id === value ? 'on' : ''}`}
                       onClick={() => onSelect(l.id)}>
-                      <small>{l.country}</small><b>{l.name}</b>
+                      <small className="league-option-country"><LeagueFlag country={l.country} size={16} />{l.country}</small>
+                      <b>{l.name}</b>
                     </button>
                   ))}
                 </div>
