@@ -8,6 +8,7 @@ from pathlib import Path
 import api_football
 import open_matchday
 import sources
+import sportdb
 
 DATASETS = {
     "E0": "en.1", "E1": "en.2", "E2": "en.3", "E3": "en.4",
@@ -81,7 +82,7 @@ def openfootball_history(league_id, archive, data_root, now):
 
 
 def load(league_id, archive, data_root, api_fixtures, free_matches, free_status, free_updated, now,
-         history=None, matchday_snapshot=None):
+         history=None, matchday_snapshot=None, sportdb_rows=()):
     if history is None:
         history = openfootball_history(league_id, archive, data_root, now)
     teams = {team for row in history for team in (row["home"], row["away"])}
@@ -122,7 +123,13 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
                         "Free API Live Football Data via RapidAPI")
             except (KeyError, TypeError):
                 continue
-    for row in open_matchday.fixtures(league_id, matchday_snapshot, now):
+    matchday_rows = open_matchday.fixtures(league_id, matchday_snapshot, now)
+    conflicts = sportdb.conflicts(league_id, matchday_rows, sportdb_rows, teams, _team)
+    if conflicts:
+        print(f"{league_id}: excluded {len(conflicts)} fixtures conflicting with SportDB", flush=True)
+    for index, row in enumerate(matchday_rows):
+        if index in conflicts:
+            continue
         home, away = _team(row["home"], teams), _team(row["away"], teams)
         kickoff = api_football.parse_time(row["kickoff"])
         if home and away and kickoff and any(
