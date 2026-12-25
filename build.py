@@ -17,6 +17,7 @@ import open_matchday
 import openfootball
 import openligadb
 import sources
+import team_crests
 import sportdb
 
 DATA = Path(__file__).parent / "dist" / "data"
@@ -88,11 +89,8 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
     openliga_fixtures = []
     if league_id in openligadb.LEAGUES:
         try:
-            if league_id == "E0":
-                history, checked, openliga_fixtures = openligadb.history(league_id, datetime.now(timezone.utc),
-                                                                         include_fixtures=True)
-            else:
-                history, checked = openligadb.history(league_id, datetime.now(timezone.utc))
+            history, checked, openliga_fixtures = openligadb.history(league_id, datetime.now(timezone.utc),
+                                                                     include_fixtures=True)
             data_sources = ["OpenLigaDB"]
             write(DATA / "openligadb" / f"{league_id}.json", {
                 "provider": "OpenLigaDB", "source": "https://www.openligadb.de/",
@@ -117,10 +115,12 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
         write(DATA / f"{league_id}.json", empty_league_payload(str(error)))
         return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
                 "available": False, "_today": []}
-    if league_id == "E0":
-        upcoming = sorted(upcoming, key=lambda event: event["kickoff"])[:engine.UPCOMING_LIMIT]
-    colors, logos, today_events = {}, {}, []
-    data_sources.extend(sorted({event["provider"] for event in upcoming}))
+    upcoming = sorted(upcoming, key=lambda event: event["kickoff"])[:engine.UPCOMING_LIMIT]
+    colors, today_events = {}, []
+    names = {name for row in matches for name in (row["home"], row["away"])}
+    names.update(name for row in upcoming for name in (row["home"], row["away"]))
+    logos = team_crests.for_teams(names)
+    data_sources.extend(sorted({event["provider"] for event in upcoming} - set(data_sources)))
     if not matches:
         reason = "No verified results for the requested season."
         write(DATA / f"{league_id}.json", empty_league_payload(reason, data_sources))
@@ -140,7 +140,7 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
             raise
         teams = league.teams()
         payload = empty_league_payload(None, data_sources)
-        payload.update({"results": results, "codes": team_codes(teams), "analysisAvailable": False,
+        payload.update({"results": results, "codes": team_codes(teams), "logos": logos, "analysisAvailable": False,
                         "latest": results[0], "backtest": backtest,
                         "upcoming": [{**event, "probs": [None, None, None], "picks": {},
                                       "predictedScore": None, "analysisAvailable": False}

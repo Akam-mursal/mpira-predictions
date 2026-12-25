@@ -76,7 +76,8 @@ class OpenLigaTests(unittest.TestCase):
         past = {**match("2026-12-20T15:00:00Z", finished=False), "matchID": 4}
         no_time = {**match("2027-01-04T00:00:00Z", finished=False), "matchID": 5}
         wrong_season = {**match("2027-07-02T15:00:00Z", finished=False), "matchID": 6}
-        rows = [future, past, no_time, wrong_season]
+        untracked = {**match("2027-01-05T15:00:00Z", finished=False), "matchID": 8, "group": None}
+        rows = [future, past, no_time, wrong_season, untracked]
         fixtures = openligadb._fixtures(rows, "pl", NOW, NOW)
         self.assertEqual(len(fixtures), 1)
         self.assertEqual(fixtures[0]["id"], "openligadb-3")
@@ -87,15 +88,21 @@ class OpenLigaTests(unittest.TestCase):
         reused_id = {**future, "team1": {"teamName": "Other"}}
         self.assertEqual(openligadb._fixtures([future, reused_id], "pl", NOW, NOW), [])
 
-    def test_fixture_snapshots_refresh_even_if_current_matchdays_are_unchanged(self):
-        rows = self.rows + [{**match("2027-01-03T15:00:00Z", finished=False), "matchID": 3}]
+    def test_fixture_snapshots_refresh_when_a_future_matchday_changes(self):
+        rows = self.rows + [{**match("2027-01-03T15:00:00Z", home="Other", finished=False, group=3), "matchID": 3}]
+        changed = {"3": "old"}
         def request(path):
-            return rows if path.startswith("/getmatchdata/") else "unchanged"
+            return rows if path.startswith("/getmatchdata/") else changed.get(path.rsplit("/", 1)[-1], "unchanged")
         with patch.object(openligadb, "_request", side_effect=request) as fetch:
             _, _, fixtures = openligadb.history("E0", NOW, include_fixtures=True)
             self.assertEqual(len(fixtures), 1)
             openligadb.history("E0", NOW + timedelta(hours=13), include_fixtures=True)
             self.assertEqual(sum(call.args[0].startswith("/getmatchdata/") for call in fetch.call_args_list), 2)
+            openligadb.history("E0", NOW + timedelta(hours=26), include_fixtures=True)
+            self.assertEqual(sum(call.args[0].startswith("/getmatchdata/") for call in fetch.call_args_list), 2)
+            changed["3"] = "new"
+            openligadb.history("E0", NOW + timedelta(hours=39), include_fixtures=True)
+            self.assertEqual(sum(call.args[0].startswith("/getmatchdata/") for call in fetch.call_args_list), 3)
 
     def test_conflicting_results_are_rejected(self):
         conflict = match("2026-12-20T12:00:00Z")
@@ -149,6 +156,25 @@ class OpenLigaTests(unittest.TestCase):
         self.assertEqual(data["license"], "ODbL-1.0")
         self.assertEqual(data["results"][0]["homeGoals"], 2)
         payload = json.loads((Path(self.temp.name) / "E0.json").read_text(encoding="utf-8"))
+        self.assertEqual(payload["dataSources"], ["OpenLigaDB"])
+
+    def test_non_english_league_displays_fixtures_and_reviewed_crests(self):
+        import build
+        now = datetime.now(timezone.utc)
+        history = [{"date": (now - timedelta(days=1)).date(), "home": "Borussia Dortmund",
+                    "away": "Other", "hg": 2, "ag": 1, "market": None}]
+        fixtures = [{"id": "openligadb-9", "home": "Borussia Dortmund", "away": "Other",
+                     "kickoff": (now + timedelta(days=10)).isoformat(),
+                     "validUntil": (now + timedelta(hours=48)).isoformat()}]
+        with patch.object(openligadb, "history", return_value=(history, now.isoformat(), fixtures)), \
+             patch.object(build, "DATA", Path(self.temp.name)), \
+             patch.object(build.open_matchday, "fixtures", return_value=[]):
+            build.build_league(("D1", "Germany", "Bundesliga", "europe", "ger.1", "D1"), {})
+        payload = json.loads((Path(self.temp.name) / "D1.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(payload["upcoming"]), 1)
+        self.assertFalse(payload["upcoming"][0]["analysisAvailable"])
+        self.assertIn("Borussia Dortmund", payload["logos"])
+        self.assertNotIn("Other", payload["logos"])
         self.assertEqual(payload["dataSources"], ["OpenLigaDB"])
 
 

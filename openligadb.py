@@ -8,7 +8,8 @@ from datetime import date, datetime, timedelta, timezone
 
 import sources
 
-LEAGUES = {"E0": "pl", "D1": "bl1", "D2": "bl2", "N1": "ere", "UCL": "ucl"}
+LEAGUES = {"E0": "pl", "D1": "bl1", "D2": "bl2", "N1": "ere", "GDP": "dfb",
+           "UCL": "ucl", "UEL": "uel2026", "UEC": "uecl2026"}
 BASE = "https://api.openligadb.de"
 USER_AGENT = "AkamStats/1.0 (+https://github.com/Akam-mursal/mpira-predictions/issues)"
 CHECK_INTERVAL = timedelta(hours=12)
@@ -41,7 +42,7 @@ def _time(value):
         return None
 
 
-def _groups(rows, now):
+def _groups(rows, now, include_fixtures=False, slug=None):
     dates = {}
     for row in rows:
         if not isinstance(row, dict):
@@ -57,7 +58,15 @@ def _groups(rows, now):
             for group, values in dates.items() if any(value <= now for value in values)]
     future = [(min(value for value in values if value > now), group)
               for group, values in dates.items() if any(value > now for value in values)]
-    return sorted({group for _, group in ([max(past)] if past else []) + ([min(future)] if future else [])})
+    groups = {group for _, group in ([max(past)] if past else []) + ([min(future)] if future else [])}
+    if include_fixtures:
+        selected = {row["id"] for row in _fixtures(rows, slug, now, now)}
+        groups.update(row["group"]["groupOrderID"] for row in rows
+                      if isinstance(row, dict) and f"openligadb-{row.get('matchID')}" in selected
+                      and isinstance(row.get("group"), dict)
+                      and type(row["group"].get("groupOrderID")) is int
+                      and row["group"]["groupOrderID"] > 0)
+    return sorted(groups)
 
 
 def _penalty_goals(row, home_goals, away_goals):
@@ -120,8 +129,8 @@ def _matches(rows, slug, now):
     return sorted(matches.values(), key=lambda row: row["date"])
 
 
-def _fixtures(rows, slug, now, fetched):
-    expires = fetched + MAX_CACHE_AGE
+def _fixtures(rows, slug, now, checked):
+    expires = checked + MAX_CACHE_AGE
     if expires <= now:
         return []
     found, conflicts, ids = {}, set(), {}
@@ -131,11 +140,14 @@ def _fixtures(rows, slug, now, fetched):
             continue
         kickoff = _time(row.get("matchDateTimeUTC"))
         team1, team2 = row.get("team1"), row.get("team2")
+        group = row.get("group")
+        group_id = group.get("groupOrderID") if isinstance(group, dict) else None
         home = team1.get("teamName") if isinstance(team1, dict) else None
         away = team2.get("teamName") if isinstance(team2, dict) else None
         match_id = row.get("matchID")
         if (not kickoff or not now < kickoff or not date(2026, 7, 1) <= kickoff.date() < date(2027, 7, 1)
                 or (kickoff.hour == 0 and kickoff.minute == 0)
+                or type(group_id) is not int or group_id <= 0
                 or type(match_id) is not int or match_id <= 0
                 or not isinstance(home, str) or not home.strip()
                 or not isinstance(away, str) or not away.strip() or home.strip() == away.strip()):
@@ -150,7 +162,7 @@ def _fixtures(rows, slug, now, fetched):
         ids[match_id] = key
         found[key] = match
     return sorted((match for key, match in found.items() if key not in conflicts),
-                  key=lambda match: match["kickoff"])
+                  key=lambda match: match["kickoff"])[:30]
 
 
 def history(league_id, now, include_fixtures=False):
@@ -172,23 +184,21 @@ def history(league_id, now, include_fixtures=False):
     def result(saved):
         history_rows = _matches(saved["rows"], slug, now)
         if include_fixtures:
-            return history_rows, saved["checked"], _fixtures(saved["rows"], slug, now, _time(saved["fetched"]))
+            return history_rows, saved["checked"], _fixtures(saved["rows"], slug, now, _time(saved["checked"]))
         return history_rows, saved["checked"]
 
-    if (cached and now - _time(cached["checked"]) < CHECK_INTERVAL
-            and (not include_fixtures or now - _time(cached["fetched"]) < CHECK_INTERVAL)):
+    if cached and now - _time(cached["checked"]) < CHECK_INTERVAL:
         return result(cached)
 
     try:
         changes = {}
         if cached:
-            for group in _groups(cached["rows"], now):
+            for group in _groups(cached["rows"], now, include_fixtures, slug):
                 changed = _request(f"/getlastchangedate/{slug}/2026/{group}")
                 if not isinstance(changed, str) or not changed:
                     raise ValueError("invalid change timestamp")
                 changes[str(group)] = changed
-        if (cached and changes and all(cached["changes"].get(group) == value for group, value in changes.items())
-                and (not include_fixtures or now - _time(cached["fetched"]) < CHECK_INTERVAL)):
+        if cached and changes and all(cached["changes"].get(group) == value for group, value in changes.items()):
             cached["checked"] = now.isoformat()
             saved = cached
         else:
