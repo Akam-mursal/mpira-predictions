@@ -5,6 +5,7 @@ import json
 import re
 import time
 import urllib.request
+from urllib.parse import urlsplit
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
@@ -136,6 +137,7 @@ def _event(raw):
         team = sides[side]["team"]
         event[side] = team["displayName"]
         event[f"{side}Color"] = team.get("color")
+        event[f"{side}Logo"] = team.get("logo")
         event[f"{key}g"] = score(sides[side].get("score"))
     return event
 
@@ -324,14 +326,26 @@ def name_map(events, matches):
     return mapping
 
 
+def team_logo(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        url = urlsplit(value)
+        if url.scheme == "https" and url.netloc == "a.espncdn.com" and url.path.startswith("/i/teamlogos/"):
+            return value
+    except ValueError:
+        pass
+    return None
+
+
 def load(league):
-    """Rudisha (mechi zilizochezwa, mechi zijazo, rangi za timu)."""
+    """Rudisha (mechi zilizochezwa, mechi zijazo, rangi, nembo za timu)."""
     league_id, _, _, _, slug, code = league
     events, stats = espn(league_id, slug)
     matches = csv_matches(code) if code else []
     mapping = name_map(events, matches)
 
-    colors, upcoming, played = {}, [], []
+    colors, logos, upcoming, played = {}, {}, [], []
     index = {}
     for m in matches:
         index.setdefault((m["home"], m["away"]), []).append(m)
@@ -341,6 +355,10 @@ def load(league):
         for name, color in ((home, e["homeColor"]), (away, e["awayColor"])):
             if color:
                 colors[name] = f"#{color}"
+        for name, logo in ((home, e.get("homeLogo")), (away, e.get("awayLogo"))):
+            logo = team_logo(logo)
+            if logo:
+                logos[name] = logo
         if e["off"]:
             continue
         if not e["done"]:
@@ -358,4 +376,4 @@ def load(league):
             played.append(match)
         for key, value in stats.get(e["id"], {}).items():
             match.setdefault(key, value)
-    return sorted(matches + played, key=lambda m: m["date"]), upcoming, colors
+    return sorted(matches + played, key=lambda m: m["date"]), upcoming, colors, logos

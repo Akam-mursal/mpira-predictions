@@ -7,9 +7,11 @@
  * @property {string} homeCode
  * @property {string} homeName
  * @property {string} homeColor
+ * @property {string|null} homeLogo
  * @property {string} awayCode
  * @property {string} awayName
  * @property {string} awayColor
+ * @property {string|null} awayLogo
  * @property {string} scoreLabel
  * @property {{home: number, draw: number, away: number}} probs
  * @property {{category: string, label: string, confidence: number} | null} market
@@ -39,6 +41,7 @@ export const EMPTY_LEAGUE = {
   topScorers: [],
   codes: {},
   colors: {},
+  logos: {},
   latest: null,
   updated: null,
   dataSources: [],

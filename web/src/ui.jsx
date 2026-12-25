@@ -67,4 +67,14 @@ export const ProbBars = ({ values, names = ['1', 'X', '2'] }) => (
   </div>
 );
 
-export const Crest = ({ code, color }) => <span className="crest" style={{ '--team': color }}>{code}</span>;
+export function Crest({ code, color, logo, name }) {
+  const [failedLogo, setFailedLogo] = useState(null);
+  return (
+    <span className="crest" style={{ '--team': color }}>
+      {logo && failedLogo !== logo
+        ? <img src={logo} alt={name ? `${name} crest` : ''} loading="lazy" decoding="async"
+          referrerPolicy="no-referrer" onError={() => setFailedLogo(logo)} />
+        : code}
+    </span>
+  );
+}

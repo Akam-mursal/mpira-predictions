@@ -86,6 +86,7 @@ export const teamInfo = (league, name) => ({
   name,
   code: league.codes[name] || name.slice(0, 3).toUpperCase(),
   color: teamColor(name, league.colors),
+  logo: league.logos?.[name] || null,
 });
 
 const isSameLocalDay = (iso, now = new Date()) => {
@@ -107,8 +108,8 @@ export function toMatches(league, filter, formatKickoff) {
         id: m.id,
         kickoffLabel: formatKickoff(m.kickoff),
         kickoff: m.kickoff,
-        homeCode: home.code, homeName: home.name, homeColor: home.color,
-        awayCode: away.code, awayName: away.name, awayColor: away.color,
+        homeCode: home.code, homeName: home.name, homeColor: home.color, homeLogo: home.logo,
+        awayCode: away.code, awayName: away.name, awayColor: away.color, awayLogo: away.logo,
         scoreLabel: m.liveScore || m.predictedScore,
         probs: { home: m.probs[0], draw: m.probs[1], away: m.probs[2] },
         scorers: m.scorers || null,

@@ -37,12 +37,12 @@ export default function MatchCard({ match, country, onOpen }) {
         </span>
       </span>
       <span className="match-teams">
-        <span className="side"><Crest code={match.homeCode} color={match.homeColor} /><b title={match.homeName}>{match.homeName}</b></span>
+        <span className="side"><Crest code={match.homeCode} color={match.homeColor} logo={match.homeLogo} name={match.homeName} /><b title={match.homeName}>{match.homeName}</b></span>
         <span className="score">
           <small>{match.live ? t('liveNow') : t('predicted')}</small>
           <b className="num">{match.scoreLabel || '–'}</b>
         </span>
-        <span className="side away"><Crest code={match.awayCode} color={match.awayColor} /><b title={match.awayName}>{match.awayName}</b></span>
+        <span className="side away"><Crest code={match.awayCode} color={match.awayColor} logo={match.awayLogo} name={match.awayName} /><b title={match.awayName}>{match.awayName}</b></span>
       </span>
       {match.scorers && (
         <span className="scorer-row">
