@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { I18n, translator } from './i18n.js';
 import { Calendar, Chart, Down, Search } from './icons.jsx';
-import { toMatches, toRolloverRows, useIndex, useLeague } from './data.js';
+import { toMatches, useIndex, useLeague } from './data.js';
 import AccuracyTab from './AccuracyTab.jsx';
 import AnalyseTab from './AnalyseTab.jsx';
 import FilterToolbar from './FilterToolbar.jsx';
@@ -71,13 +71,12 @@ export default function App() {
     return () => removeEventListener('popstate', onPop);
   }, []);
 
-  const all = toMatches(data, filter, i18n.dateTime);
-  const rollover = toRolloverRows(data, i18n.marketLabel);
+  const all = toMatches(data, filter === 'modelFair' ? 'all' : filter, i18n.dateTime);
   const wanted = query.trim().toLowerCase();
   const matches = all
     .filter(m => {
       if (filter === 'all') return true;
-      if (filter === 'rollover') return m.today && m.allMarket && m.allMarket.odds >= 1.5;
+      if (filter === 'modelFair') return m.allMarket && m.allMarket.odds >= 1.5;
       return m.market;
     })
     .filter(m => !wanted || [m.homeName, m.awayName, m.homeCode, m.awayCode].some(v => v.toLowerCase().includes(wanted)));
@@ -136,7 +135,7 @@ export default function App() {
                     <Down size={16} />
                   </button>
                   <div id="insights-sidebar-content" className="sidebar-content" hidden={compact && !sidebarOpen}>
-                    <RolloverTracker rows={rollover.rows} summary={rollover.summary} onOpen={open} loading={busy} />
+                    <RolloverTracker />
                     <LeagueTopScorers scorers={data.topScorers} />
                   </div>
                 </aside>

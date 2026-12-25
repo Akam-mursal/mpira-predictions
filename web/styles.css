@@ -140,15 +140,7 @@ main, .panel { flex: 1; min-height: 0; min-width: 0; display: flex; flex-directi
 .match-meta .match-time { min-width: 0; }
 .rollover-unavailable { display: flex; flex-direction: column; gap: 6px; }
 .rollover-unavailable p { color: var(--muted); }
-.dialog.rollover-dialog { width: min(760px, calc(100% - 16px)); height: min(600px, calc(100% - 24px)); }
-.rollover-list { display: flex; flex-direction: column; gap: 4px; max-height: 132px; overflow-y: auto; }
-.rollover-row {
-  display: grid; grid-template-columns: minmax(0, 1.8fr) 72px minmax(0, 1.1fr);
-  gap: 8px; align-items: center; text-align: left; padding: 6px 8px;
-  border: 1px solid var(--border); border-radius: 10px; background: var(--surface-elevated);
-}
-.rollover-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rollover-row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dialog.rollover-dialog { width: min(760px, calc(100% - 16px)); height: auto; max-height: min(360px, calc(100% - 24px)); }
 .dashboard-layout { flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(180px, 220px) minmax(0, 1fr); gap: 8px; }
 .insights-sidebar { min-width: 0; display: flex; flex-direction: column; }
 .sidebar-toggle { display: none; }
@@ -383,7 +375,6 @@ select { flex: 1; width: 100%; min-width: 0; height: 36px; padding: 0 8px; borde
   .kpi-strip dt { white-space: normal; line-height: 1.1; font-size: 10px; min-height: 22px; }
   .record > span:nth-child(2) { white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .record.head span:nth-child(3) { visibility: hidden; }
-  .rollover-row { grid-template-columns: minmax(0, 1.6fr) 58px minmax(0, .9fr); gap: 6px; font-size: 11.5px; }
   .league-scorers-list { grid-template-columns: minmax(0, 1fr); }
   .history-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .history-tools .selector { grid-column: 1 / -1; }

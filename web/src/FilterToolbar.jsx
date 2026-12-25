@@ -1,12 +1,15 @@
 import { pct, useI18n } from './i18n.js';
 import { Close, Search } from './icons.jsx';
 
-export const FILTERS = [['all', 'all'], ['result', 'resultFilter'], ['subs', 'subsFilter'], ['cards', 'cardsFilter']];
+export const FILTERS = [
+  ['all', 'all'], ['result', 'resultFilter'], ['subs', 'subsFilter'], ['cards', 'cardsFilter'],
+  ['modelFair', 'modelFairFilter'],
+];
 
 export default function FilterToolbar({ query, onQuery, filter, onFilter, matches, accuracy, loading = false }) {
   const { t } = useI18n();
   const picks = matches.filter(m => m.market).map(m => m.market.confidence);
-  const filters = [...FILTERS, ['rollover', 'rolloverFilter']];
+  const filters = FILTERS;
   const kpis = [
     ['matches', matches.length],
     ['avgConfidence', pct(picks.length ? picks.reduce((a, b) => a + b, 0) / picks.length : null)],
