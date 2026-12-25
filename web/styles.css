@@ -126,7 +126,13 @@ main, .panel { flex: 1; min-height: 0; min-width: 0; display: flex; flex-directi
 .kpi-strip div + div { border-left: 1px solid var(--border); }
 .kpi-strip dt { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi-strip dd { font-size: 15px; font-weight: 700; color: var(--accent-soft); }
-.rollover { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; }
+.rollover-toggle { width: 100%; min-height: 42px; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 6px 10px; }
+.rollover-toggle > span { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rollover-toggle small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rollover-toggle svg { color: var(--muted); flex: none; }
+.rollover-unavailable { display: flex; flex-direction: column; gap: 6px; }
+.rollover-unavailable p { color: var(--muted); }
+.dialog.rollover-dialog { width: min(760px, calc(100% - 16px)); height: min(600px, calc(100% - 24px)); }
 .rollover-list { display: flex; flex-direction: column; gap: 4px; max-height: 132px; overflow-y: auto; }
 .rollover-row {
   display: grid; grid-template-columns: minmax(0, 1.8fr) 72px minmax(0, 1.1fr);
