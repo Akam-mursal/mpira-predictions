@@ -339,17 +339,18 @@ def team_logo(value):
 
 
 def load(league):
-    """Rudisha (mechi zilizochezwa, mechi zijazo, rangi, nembo za timu)."""
+    """Rudisha mechi, ratiba, rangi, nembo na matukio ya leo."""
     league_id, _, _, _, slug, code = league
     events, stats = espn(league_id, slug)
     matches = csv_matches(code) if code else []
     mapping = name_map(events, matches)
 
-    colors, logos, upcoming, played = {}, {}, [], []
+    colors, logos, upcoming, played, today_events = {}, {}, [], [], []
     index = {}
     for m in matches:
         index.setdefault((m["home"], m["away"]), []).append(m)
     now = datetime.now(timezone.utc)
+    dar = timezone(timedelta(hours=3))
     for e in events:
         home, away = mapping.get(e["home"], e["home"]), mapping.get(e["away"], e["away"])
         for name, color in ((home, e["homeColor"]), (away, e["awayColor"])):
@@ -359,6 +360,16 @@ def load(league):
             logo = team_logo(logo)
             if logo:
                 logos[name] = logo
+        kickoff = datetime.fromisoformat(e["kickoff"])
+        if kickoff.tzinfo and kickoff.astimezone(dar).date() == now.astimezone(dar).date():
+            finished = bool(e["done"] and not e["off"])
+            score = f"{e['hg']}-{e['ag']}" if e.get("hg") is not None and e.get("ag") is not None and (finished or e["live"]) else None
+            today_events.append({
+                "id": str(e["id"]), "kickoff": e["kickoff"], "home": home, "away": away,
+                "status": e.get("status"), "live": bool(e.get("live")), "finished": finished,
+                "score": score, "homeLogo": team_logo(e.get("homeLogo")),
+                "awayLogo": team_logo(e.get("awayLogo")),
+            })
         if e["off"]:
             continue
         if not e["done"]:
@@ -376,4 +387,4 @@ def load(league):
             played.append(match)
         for key, value in stats.get(e["id"], {}).items():
             match.setdefault(key, value)
-    return sorted(matches + played, key=lambda m: m["date"]), upcoming, colors, logos
+    return sorted(matches + played, key=lambda m: m["date"]), upcoming, colors, logos, today_events

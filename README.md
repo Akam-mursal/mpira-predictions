@@ -33,6 +33,11 @@ The dashboard also includes:
 
 GitHub Actions runs `build.py` every 3 hours and publishes the result to GitHub Pages.
 
+The **Today** view groups fixtures and finished scores across available competitions for
+Africa/Dar_es_Salaam, separately from prediction cards. It includes existing ESPN snapshots and,
+when the configured RapidAPI subscription allows the request, API-Football competitions. Data may
+be delayed; missing competitions or an empty list do not establish that no matches are being played.
+
 ### Optional API-Football via RapidAPI
 
 Set the repository Actions secret `RAPIDAPI_KEY` in GitHub Settings → Secrets and variables → Actions.
@@ -42,11 +47,13 @@ process environment. Rotate any key shared in chat or otherwise exposed.
 
 Each build makes at most one API-Football request for today's fixtures in Africa/Dar_es_Salaam.
 For explicitly mapped competitions, only a uniquely matched existing fixture with matching team names
-and kickoff can receive an in-progress score and status. Unmatched fixtures and finished results are not
-imported or used to train the model. The site shows this source only when a match was updated; because
-the site is rebuilt every three hours, scores can be stale and are not a real-time feed. Missing keys,
+and kickoff can receive an in-progress score and status in the prediction view. Additional fixtures and
+finished results may appear in the Today view but are not used to train the model. Because the site is
+rebuilt every three hours, scores can be stale and are not a real-time feed. Missing keys,
 provider errors, quota exhaustion and unsupported competitions leave existing sources unchanged. The
 integration does not guarantee coverage or prediction accuracy, and does not request bookmaker odds.
+Provider-reported fixtures and scores may also appear in the separate Today view, including competitions
+without prediction models; the existing ESPN source takes precedence when both cover the same league.
 
 ## Structure
 
