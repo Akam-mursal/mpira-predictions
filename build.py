@@ -13,6 +13,7 @@ import engine
 import api_football
 import analysis_sources
 import free_football
+import football_data
 import open_matchday
 import openfootball
 import openligadb
@@ -21,6 +22,7 @@ import team_crests
 import sportdb
 
 DATA = Path(__file__).parent / "dist" / "data"
+FOOTBALL_DATA_SNAPSHOT = Path(__file__).parent / "data" / "football_data.json"
 STALE_DAYS = 150
 GENERIC_WORDS = {"FC", "CF", "SC", "AC", "AS", "CD", "SK", "FK", "IF", "BK", "AFC", "CA", "SV", "CLUB", "DE", "1"}
 
@@ -82,7 +84,7 @@ def empty_league_payload(reason, data_sources=()):
 
 
 def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(), free_status=None, free_updated=None,
-                 matchday_snapshot=None, sportdb_rows=()):
+                 matchday_snapshot=None, sportdb_rows=(), football_data_fixtures=()):
     league_id, country, name, region, _, code = entry
     data_sources = ["OpenFootball"]
     history = None
@@ -109,12 +111,13 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
         matches, upcoming = analysis_sources.load(
             league_id, open_index, DATA, api_fixtures or [], free_matches, free_status, free_updated,
             datetime.now(timezone.utc), history=history, matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows,
-            openliga_fixtures=openliga_fixtures)
+            openliga_fixtures=openliga_fixtures, football_data_fixtures=football_data_fixtures)
     except sources.SourceUnavailable as error:
         print(f"{league_id}: {error}", flush=True)
         matches, upcoming = analysis_sources.load(
             league_id, open_index, DATA, api_fixtures or [], free_matches, free_status, free_updated,
-            datetime.now(timezone.utc), history=[], matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows)
+            datetime.now(timezone.utc), history=[], matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows,
+            football_data_fixtures=football_data_fixtures)
         data_sources = []
     upcoming = sorted(upcoming, key=lambda event: event["kickoff"])[:engine.UPCOMING_LIMIT]
     colors, today_events = {}, []
@@ -243,6 +246,9 @@ def main():
     wanted = sys.argv[1:]
     entries = [e for e in sources.LEAGUES if not wanted or e[0] in wanted]
     shutil.rmtree(DATA, ignore_errors=True)
+    if FOOTBALL_DATA_SNAPSHOT.is_file():
+        DATA.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(FOOTBALL_DATA_SNAPSHOT, DATA / "football_data.json")
     open_index = build_history()
     if not any(item.get("verified") for item in open_index):
         sys.exit("OpenFootball discovery is unavailable; refusing to publish an unverified empty dashboard.")
@@ -251,10 +257,12 @@ def main():
     free_matches, free_leagues, free_status, free_updated = free_football.fetch_today(datetime.now(timezone.utc))
     matchday_snapshot = open_matchday.snapshot(datetime.now(timezone.utc))
     sportdb_rows = sportdb.fetch(datetime.now(timezone.utc))
+    football_data_fixtures = football_data.fixtures(FOOTBALL_DATA_SNAPSHOT, datetime.now(timezone.utc))
     built = {}
     with ProcessPoolExecutor(4) as pool:
         jobs = {pool.submit(build_league, e, odds, api_fixtures, open_index,
-                            free_matches, free_status, free_updated, matchday_snapshot, sportdb_rows): e[0] for e in entries}
+                            free_matches, free_status, free_updated, matchday_snapshot, sportdb_rows,
+                            football_data_fixtures.get(e[0], ())): e[0] for e in entries}
         for job in as_completed(jobs):
             try:
                 built[jobs[job]] = job.result()

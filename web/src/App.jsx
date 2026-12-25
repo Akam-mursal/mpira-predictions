@@ -5,6 +5,7 @@ import { toMatches, useIndex, useLeague } from './data.js';
 import AccuracyTab from './AccuracyTab.jsx';
 import AnalyseTab from './AnalyseTab.jsx';
 import HistoryTab from './HistoryTab.jsx';
+import FootballDataTab from './FootballDataTab.jsx';
 import FilterToolbar from './FilterToolbar.jsx';
 import FooterDisclaimer from './FooterDisclaimer.jsx';
 import LeaguePicker from './LeaguePicker.jsx';
@@ -91,6 +92,7 @@ export default function App() {
     stale: data.latest?.date && Date.now() - Date.parse(`${data.latest.date}T00:00:00Z`) > 30 * 86400e3,
     matchday: data.dataSources?.includes('open-matchday'),
     openligadb: data.dataSources?.includes('OpenLigaDB'),
+    footballData: data.dataSources?.includes('football-data.org'),
     commonsCrests: Object.keys(data.logos || {}).length > 0,
     disclaimer: t('disclaimer'),
   };
@@ -107,11 +109,12 @@ export default function App() {
   }
 
   let content;
-  if (empty && !['upcoming', 'history'].includes(tab)) content = <section className="panel">{empty}</section>;
+  if (empty && !['upcoming', 'history', 'footballData'].includes(tab)) content = <section className="panel">{empty}</section>;
   else if (tab === 'accuracy') content = <AccuracyTab key={entry?.id} league={data} onOpen={open} />;
   else if (tab === 'analyse') {
     content = <AnalyseTab leagueId={entry?.id} league={data} selection={selection} onSelection={setSelection} onOpen={open} />;
   } else if (tab === 'history') content = <HistoryTab />;
+  else if (tab === 'footballData') content = <FootballDataTab leagueId={entry?.id} />;
   else {
     content = null;
   }

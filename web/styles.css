@@ -382,6 +382,25 @@ select { flex: 1; width: 100%; min-width: 0; height: 36px; padding: 0 8px; borde
 .league-option b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .league-option.on { border-color: var(--accent); background: var(--surface-elevated); }
 
+.fd-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.fd-heading h2 { font-size: 17px; }
+.fd-heading .selector { min-width: 180px; }
+.fd-content { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 2px 2px 12px; }
+.fd-content section { display: flex; flex-direction: column; gap: 6px; }
+.fd-content h3 { font-size: 14px; }
+.fd-list { display: grid; gap: 5px; }
+.fd-match { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 1.5fr) auto minmax(0, 1.5fr);
+  gap: 8px; align-items: center; }
+.fd-match time { color: var(--muted); font-size: 11px; }
+.fd-team { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
+.fd-side { display: flex; flex-direction: column; min-width: 0; }
+.fd-side small { overflow-wrap: anywhere; }
+.fd-team img { width: 20px; height: 20px; object-fit: contain; flex: none; }
+.fd-table-wrap { overflow-x: auto; }
+.fd-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.fd-table th, .fd-table td { padding: 7px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.fd-table th { color: var(--muted); }
+
 /* ---------- simu ---------- */
 @media (max-width: 639px) {
   .wide { display: none; }
@@ -393,6 +412,9 @@ select { flex: 1; width: 100%; min-width: 0; height: 36px; padding: 0 8px; borde
   .icon-button.square { width: 34px; padding: 0; }
   .subheader .tabs { width: 100%; overflow-x: auto; scrollbar-width: thin; }
   .tabs button { flex: 1 1 0; min-width: 0; padding: 5px 7px; font-size: 11px; }
+  .subheader .tabs button { flex: 1 0 auto; }
+  .fd-match { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); font-size: 12px; }
+  .fd-match time { grid-column: 1 / -1; }
   .meta { width: 100%; flex-direction: column; align-items: center; font-size: 11px; gap: 0; }
   .meta span { max-width: 100%; }
   .pills { width: 100%; }

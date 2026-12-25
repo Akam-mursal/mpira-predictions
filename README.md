@@ -62,6 +62,36 @@ Community data may be incomplete or incorrect and is not live.
 Selected team crests come from individually reviewed public-domain or CC0 files on
 [Wikimedia Commons](https://commons.wikimedia.org/); the direct image URLs identify each file.
 Club trademarks remain the property of their owners. Unverified crests use the team abbreviation.
+The separate football-data.org view uses provider-supplied crest URLs only from its crest host,
+subject to the account holder's publishing rights.
+
+### Optional football-data.org
+
+The `Update football-data.org snapshot` workflow runs every six hours and can also be started
+manually from Actions on `main`. Set `FOOTBALL_DATA_API_KEY` as a repository Actions secret; never
+commit the token or put it in browser code. Confirm the account's plan, current quota, attribution
+and public redistribution and crest rights with the provider before enabling it.
+
+The updater requests scheduled fixtures, completed results, standings and the first 50 scorer
+entries for Premier League, La Liga, Bundesliga, Serie A and Ligue 1. Its public normalized snapshot
+is committed to `data/football_data.json`, copied to the Pages data directory during deployment,
+and shown in the **Leagues / Ligi** tab. Team scorer labels refer only to the returned scorer list,
+not necessarily the complete squad. Snapshot timestamps show the start of the synchronization;
+the site warns when data is more than 12 hours old. This is not a live feed.
+
+Requests, including retries, are spaced by at least 6.5 seconds per workflow run. HTTP 429 responses
+respect `Retry-After` when supplied (or wait 65 seconds), with bounded retries; other applications using
+the same token can still cause rate limits. A failed required request, invalid response or missing
+token aborts the update without replacing the prior snapshot. Denied standings or scorer endpoints
+are marked unavailable, not zero. After a successful commit, the updater explicitly triggers the
+Pages workflow because commits made with `GITHUB_TOKEN` do not trigger ordinary push workflows.
+Actions must allow the workflow to write repository contents and dispatch workflows.
+
+Fresh football-data.org fixtures are added to the existing Upcoming view only when the competition
+and teams can be matched safely to existing history, or without predictions if history is unavailable.
+Other providers remain available; the new results do not replace historical model data or backtests.
+Fixtures expire for prediction use after 12 hours. A failed deployment leaves the last published
+Pages version in place.
 
 ### Optional API-Football via RapidAPI
 
@@ -113,6 +143,7 @@ its raw data. Its open historical coverage is partial: e.g. its English Premier 
 | `analysis_sources.py` | Verified OpenFootball results and conservative API fixture matching |
 | `open_matchday.py` | Commit-pinned, freshness-checked open-matchday fixtures |
 | `openligadb.py` | Centrally cached and validated OpenLigaDB season results |
+| `scripts/update_data.py`, `football_data.py` | Scheduled football-data.org snapshot and fresh fixture adapter |
 | `markets.py`, `engine.py` | Poisson / Dixon-Coles model, markets and backtest |
 | `openfootball.py`, `international_results.py` | Discover and normalize CC0 match archives; the build publishes only selected OpenFootball seasons |
 | `build.py` | Writes league data and the historical archive index to `dist/data` |

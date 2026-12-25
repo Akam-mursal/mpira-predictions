@@ -93,7 +93,7 @@ def openfootball_history(league_id, archive, data_root, now):
 
 
 def load(league_id, archive, data_root, api_fixtures, free_matches, free_status, free_updated, now,
-         history=None, matchday_snapshot=None, sportdb_rows=(), openliga_fixtures=()):
+         history=None, matchday_snapshot=None, sportdb_rows=(), openliga_fixtures=(), football_data_fixtures=()):
     if history is None:
         history = openfootball_history(league_id, archive, data_root, now)
     teams = {team for row in history for team in (row["home"], row["away"])}
@@ -117,6 +117,20 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
     for index, row in enumerate(openliga_fixtures):
         if index not in conflicts:
             add(row["id"], row["kickoff"], row["home"], row["away"], "OpenLigaDB", row["validUntil"])
+
+    football_teams = teams or {name for row in football_data_fixtures for name in (row["home"], row["away"])}
+    football_conflicts = sportdb.conflicts(league_id, football_data_fixtures, sportdb_rows, football_teams, _team)
+    for index, row in enumerate(football_data_fixtures):
+        if index in football_conflicts:
+            continue
+        home, away = _team(row["home"], teams), _team(row["away"], teams)
+        kickoff = api_football.parse_time(row["kickoff"])
+        if home and away and kickoff and any(
+                item["home"] == home and item["away"] == away
+                and api_football.parse_time(item["kickoff"]).date() == kickoff.date() for item in upcoming):
+            continue
+        add(row["id"], row["kickoff"], row["home"], row["away"], "football-data.org",
+            row["validUntil"], fixture_only=True)
 
     api_league = api_football.LEAGUES.get(league_id)
     if api_league is not None:
