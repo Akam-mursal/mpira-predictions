@@ -5,8 +5,8 @@
 ## English
 
 Football match probabilities, accuracy tracking and head-to-head analysis in English.
-The model uses OpenLigaDB results for the English Premier League, German Bundesliga 1 and 2, Dutch
-Eredivisie and UEFA Champions League when available, otherwise verified OpenFootball results for
+The model uses OpenLigaDB results for the English Premier League, German Bundesliga 1 and 2, German
+Cup, Dutch Eredivisie and UEFA Champions, Europa and Conference Leagues when available, otherwise verified OpenFootball results for
 explicitly mapped leagues. Football-Data.co.uk is
 not automatically downloaded or used for model training because its stated usage conditions restrict
 data-training products. Results are restricted to the 2026/27 season (1 July 2026 to 30 June 2027),
@@ -17,9 +17,9 @@ Available API fixtures are included only when their competition and both teams c
 leagues when its latest build is less than 48 hours old and both teams match the historical data;
 the browser also hides these fixtures when that snapshot expires.
 Its fixtures are limited to the next seven days. Its fixed UTC+1 kickoff convention can differ by up
-to one hour; fixtures can change, and the source is updated daily rather than live. For the Premier
-League, OpenLigaDB also supplies future fixtures from the requested season; the dashboard shows up to
-30 upcoming matches in kickoff order.
+to one hour; fixtures can change, and the source is updated daily rather than live. OpenLigaDB also
+supplies future fixtures for its mapped competitions; the dashboard shows up to 30 upcoming matches
+in kickoff order when available.
 Leagues without sufficient recent results have no current predictions; published results remain visible
 and data older than 30 days is flagged as stale. Coverage is partial; OpenFootball does not currently
 cover all the requested leagues or seasons. Expected goals
@@ -48,12 +48,17 @@ sufficient event data is supplied; missing events are never treated as zero.
 
 The server-side build caches each league centrally and checks the latest and next matchdays at most
 every 12 hours using `getlastchangedate`; a changed or newly tracked matchday triggers a full refresh.
-Older matchday corrections may not be detected until a tracked matchday changes. For Premier League
-fixtures the build attempts to refresh the full snapshot every 12 hours; fixtures expire 48 hours
-after it was fetched. The feed does not provide a separate postponement status, so fixture dates and times may
+For fixtures, the build also checks matchdays represented in the next 30 available fixtures and
+refreshes the snapshot if their change timestamps differ; fixtures expire 48 hours after the last
+successful check. Changes to other matchdays may not be detected immediately. The feed does not
+provide a separate postponement status, so fixture dates and times may
 change and should be checked with the competition. Requests use jitter and backoff; if the API is
 unavailable, the build uses a snapshot last checked within 48 hours or falls back to OpenFootball.
 Community data may be incomplete or incorrect and is not live.
+
+Selected team crests come from individually reviewed public-domain or CC0 files on
+[Wikimedia Commons](https://commons.wikimedia.org/); the direct image URLs identify each file.
+Club trademarks remain the property of their owners. Unverified crests use the team abbreviation.
 
 ### Optional API-Football via RapidAPI
 

@@ -78,6 +78,7 @@ export default function App() {
     stale: data.latest?.date && Date.now() - Date.parse(`${data.latest.date}T00:00:00Z`) > 30 * 86400e3,
     matchday: data.dataSources?.includes('open-matchday'),
     openligadb: data.dataSources?.includes('OpenLigaDB'),
+    commonsCrests: Object.keys(data.logos || {}).length > 0,
     disclaimer: t('disclaimer'),
   };
 

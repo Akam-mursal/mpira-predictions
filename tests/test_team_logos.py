@@ -3,9 +3,15 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import sources
+import team_crests
 
 
 class TeamLogoTests(unittest.TestCase):
+    def test_only_exactly_matched_reviewed_crests_are_used(self):
+        logos = team_crests.for_teams(["Borussia Dortmund", "Borussia Dortmund II", "Unknown"])
+        self.assertEqual(set(logos), {"Borussia Dortmund"})
+        self.assertTrue(logos["Borussia Dortmund"].startswith("https://upload.wikimedia.org/wikipedia/commons/"))
+
     def test_extracts_provider_logos_and_maps_to_canonical_team_names(self):
         now = datetime.now(timezone.utc)
         raw = {
