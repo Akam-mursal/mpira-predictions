@@ -1,10 +1,12 @@
-# Akam Stats
+# AKAM STATS PRO
+
+Football Intelligence & Analytics · Data. Intelligence. Performance.
 
 **Website:** https://akam-mursal.github.io/mpira-predictions/
 
 ## English
 
-Football match probabilities, accuracy tracking and head-to-head analysis in English.
+Football match probabilities, accuracy tracking, head-to-head analysis and historical results in English or Kiswahili. Dark and light themes are available.
 The model uses OpenLigaDB results for the English Premier League, German Bundesliga 1 and 2, German
 Cup, Dutch Eredivisie and UEFA Champions, Europa and Conference Leagues when available, otherwise verified OpenFootball results for
 explicitly mapped leagues. Football-Data.co.uk is
@@ -114,7 +116,9 @@ its raw data. Its open historical coverage is partial: e.g. its English Premier 
 | `markets.py`, `engine.py` | Poisson / Dixon-Coles model, markets and backtest |
 | `openfootball.py`, `international_results.py` | Discover and normalize CC0 match archives; the build publishes only selected OpenFootball seasons |
 | `build.py` | Writes league data and the historical archive index to `dist/data` |
-| `web/` | React dashboard (Vite), built into `dist` |
+| `web/` | React dashboard (Vite), built into `dist`; upcoming matches, accuracy, team analysis and the published-results history archive |
+
+The static GitHub Pages deployment has no private backend, user accounts or administrator console. Optional provider credentials are only read by the scheduled server-side GitHub Actions build and must remain repository Actions secrets. The public site only receives provider data intentionally published in the generated `dist/data` files.
 
 ## Run locally
 
