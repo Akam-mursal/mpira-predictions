@@ -85,10 +85,9 @@ class AnalysisSourcesTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "refusing to publish"):
                 build.main()
 
-    def test_unapproved_sources_cannot_fetch(self):
+    def test_disabled_sources_cannot_fetch(self):
         with patch.object(sources, "fetch") as fetch:
-            for operation, args in ((sources.espn, ("E0", "eng.1")), (sources.csv_matches, ("E0",)),
-                                    (sources.upcoming_odds, ())):
+            for operation, args in ((sources.espn, ("E0", "eng.1")), (sources.upcoming_odds, ())):
                 with self.assertRaises(sources.SourceUnavailable):
                     operation(*args)
             fetch.assert_not_called()
@@ -98,6 +97,7 @@ class AnalysisSourcesTests(unittest.TestCase):
         old = [{"date": date.today() - timedelta(days=151)}]
         upcoming = [{"provider": "API-Football via RapidAPI"}]
         with patch.object(build, "DATA", self.root), \
+             patch.object(sources, "csv_matches", side_effect=sources.SourceUnavailable("offline")), \
              patch.object(build.analysis_sources, "load", return_value=(old, upcoming)):
             result = build.build_league(entry, {}, [])
         self.assertFalse(result["available"])

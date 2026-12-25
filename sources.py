@@ -1,5 +1,9 @@
-"""League catalog and disabled legacy source helpers."""
+"""League catalog and football-data.co.uk historical results."""
+import csv
+import io
+import math
 import time
+import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 from collections import Counter
@@ -152,7 +156,52 @@ def _parse_date(text):
 
 
 def csv_matches(code):
-    raise SourceUnavailable("Football-Data.co.uk automated imports are disabled due to provider terms")
+    if code not in {entry[5] for entry in LEAGUES if entry[5]}:
+        raise SourceUnavailable("No Football-Data mapping for this league")
+    today = date.today()
+    current = today.year if today.month >= 7 else today.year - 1
+    matches = {}
+    for start in range(current - 2, current + 1):
+        season = f"{start % 100:02d}{(start + 1) % 100:02d}"
+        cache_file = CACHE / "football-data" / f"{season}-{code}.csv"
+        try:
+            if cache_file.is_file() and 0 <= time.time() - cache_file.stat().st_mtime < 12 * 3600:
+                text = cache_file.read_text(encoding="utf-8")
+                downloaded = False
+            else:
+                text = fetch(f"https://www.football-data.co.uk/mmz4281/{season}/{code}.csv")
+                downloaded = True
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            raise SourceUnavailable(f"Football-Data {code} {season} unavailable: {error}") from error
+        rows = csv.DictReader(io.StringIO(text))
+        if not rows.fieldnames or not {"Div", "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"}.issubset(rows.fieldnames):
+            raise SourceUnavailable(f"Football-Data {code} {season} has an invalid CSV header")
+        for row in rows:
+            day = _parse_date(row.get("Date") or "")
+            home, away = (row.get("HomeTeam") or "").strip(), (row.get("AwayTeam") or "").strip()
+            hg, ag = row.get("FTHG") or "", row.get("FTAG") or ""
+            if (row.get("Div") != code or not day or day > today or not home or not away or home == away
+                    or not hg.isascii() or not hg.isdigit() or not ag.isascii() or not ag.isdigit()):
+                continue
+            match = {"date": day, "home": home, "away": away, "hg": int(hg), "ag": int(ag), "market": None}
+            odds = [number(row.get(key)) for key in ("AvgH", "AvgD", "AvgA")]
+            if all(value is not None and math.isfinite(value) and value > 1 for value in odds):
+                inverse = [1 / value for value in odds]
+                match["market"] = [value / sum(inverse) for value in inverse]
+            for column in ("HST", "AST", "HC", "AC", "HY", "AY", "HR", "AR"):
+                value = row.get(column) or ""
+                if value.isascii() and value.isdigit():
+                    match[column.lower()] = int(value)
+            key = (day, home, away)
+            if key in matches and matches[key] != match:
+                raise SourceUnavailable(f"Football-Data {code} contains conflicting results for {day}")
+            matches[key] = match
+        if downloaded:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(text, encoding="utf-8")
+    if not matches:
+        raise SourceUnavailable(f"Football-Data {code} returned no valid results")
+    return sorted(matches.values(), key=lambda item: item["date"])
 
 
 def upcoming_odds():

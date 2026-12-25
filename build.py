@@ -80,10 +80,21 @@ def empty_league_payload(reason, data_sources=()):
 def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(), free_status=None, free_updated=None):
     league_id, country, name, region, _, code = entry
     data_sources = ["OpenFootball"]
+    history = None
+    if code:
+        try:
+            candidate = sources.csv_matches(code)
+            if candidate and (date.today() - candidate[-1]["date"]).days <= STALE_DAYS:
+                history = candidate
+                data_sources = ["Football-Data.co.uk"]
+            else:
+                print(f"{league_id}: Football-Data results are stale; using OpenFootball", flush=True)
+        except sources.SourceUnavailable as error:
+            print(f"{league_id}: {error}; using OpenFootball", flush=True)
     try:
         matches, upcoming = analysis_sources.load(
             league_id, open_index, DATA, api_fixtures or [], free_matches, free_status, free_updated,
-            datetime.now(timezone.utc))
+            datetime.now(timezone.utc), history=history)
     except sources.SourceUnavailable as error:
         print(f"{league_id}: {error}", flush=True)
         write(DATA / f"{league_id}.json", empty_league_payload(str(error)))
