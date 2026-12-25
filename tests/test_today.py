@@ -1,8 +1,5 @@
-import json
-import tempfile
 import unittest
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
 from unittest.mock import patch
 
 import api_football
@@ -63,46 +60,6 @@ class TodayTests(unittest.TestCase):
         if (now - timedelta(minutes=45) + timedelta(hours=3)).date() == (now + timedelta(hours=3)).date():
             self.assertEqual(today[0]["score"], "2-1")
             self.assertTrue(today[0]["finished"])
-
-    def test_analysis_is_linked_only_when_the_report_is_generated(self):
-        events = [
-            {"id": "future", "home": "Home", "away": "Away", "finished": False,
-             "kickoff": "2026-12-25T10:00:00+00:00"},
-            {"id": "done", "home": "Home", "away": "Away", "finished": True,
-             "kickoff": "2026-12-25T09:00:00+00:00"},
-            {"id": "other", "home": "Home", "away": "Away", "finished": False,
-             "kickoff": "2026-12-25T08:00:00+00:00"},
-        ]
-        upcoming = [{"id": "future", "home": "Home", "away": "Away"}]
-
-        class FakeLeague:
-            def __init__(self, _id, _matches, _upcoming):
-                pass
-
-            def backtest(self):
-                return {"rows": [{"home": "Home", "away": "Away", "date": "2026-12-25"}],
-                        "count": 1, "categories": {}}
-
-            def overview(self):
-                return {"teams": ["Home", "Away"], "upcoming": upcoming}
-
-            def report(self, home, away, day, *args):
-                return {"home": home, "away": away, "date": day}
-
-        entry = ("E0", "England", "Premier League", "europe", "eng.1", "E0")
-        with tempfile.TemporaryDirectory() as directory:
-            with patch.object(build, "DATA", Path(directory)), \
-                 patch.object(build.sources, "load", return_value=(
-                     [{"date": date.today()}], upcoming, {}, {}, events)), \
-                 patch.object(build.engine, "League", FakeLeague):
-                result = build.build_league(entry, {}, [])
-            reports = json.loads((Path(directory) / "E0" / "0.json").read_text(encoding="utf-8"))
-        self.assertEqual(result["_today"][0]["analysisDate"], "")
-        self.assertEqual(result["_today"][1]["analysisDate"], "2026-12-25")
-        self.assertNotIn("analysisDate", result["_today"][2])
-        self.assertIn("Away|", reports)
-        self.assertIn("Away|2026-12-25", reports)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -104,6 +104,7 @@ main, .panel { flex: 1; min-height: 0; min-width: 0; display: flex; flex-directi
 .meta span { overflow: hidden; text-overflow: ellipsis; }
 .meta b { font-weight: 500; color: var(--text); }
 .source-meta { color: var(--muted); }
+.source-warning { color: var(--warn); }
 .live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-bright); margin-right: 6px; animation: pulse 2s infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
 
@@ -144,25 +145,6 @@ main, .panel { flex: 1; min-height: 0; min-width: 0; display: flex; flex-directi
 .match-feed { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .match-feed .matches { flex: 1; }
 .match-feed .pagination { flex: none; }
-.today-heading { display: flex; flex-direction: column; gap: 3px; }
-.today-heading small { color: var(--muted); }
-.today-controls { display: flex; gap: 6px; min-width: 0; }
-.today-controls input, .today-controls select { flex: 1; min-width: 0; }
-.today-list { grid-auto-rows: 100px; gap: 8px; overflow-y: hidden; }
-@media (min-width: 760px) { .today-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.today-match { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 8px 10px; min-width: 0; }
-.today-match-meta { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 11px; }
-.today-match-meta span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.today-match-meta span:last-child { white-space: nowrap; }
-.today-match-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
-.today-team { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.today-team.away { flex-direction: row-reverse; text-align: right; }
-.today-team b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.today-team .crest { width: 26px; height: 26px; font-size: 9px; }
-.today-match small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.today-match-footer { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
-.today-match-footer small:first-child { flex: 1; }
-.today-analysis { flex: none; color: var(--accent-soft); font-weight: 700; font-size: 11px; }
 .kpi-strip .skeleton { display: block; width: 52%; height: 13px; margin: 2px auto; border-radius: 4px; background: linear-gradient(90deg, var(--surface-elevated), var(--border), var(--surface-elevated)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 [hidden] { display: none !important; }
