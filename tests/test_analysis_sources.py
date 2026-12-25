@@ -144,6 +144,22 @@ class AnalysisSourcesTests(unittest.TestCase):
         self.assertEqual(payload["backtest"]["count"], 0)
         self.assertFalse(payload["analysisAvailable"])
 
+    def test_premier_league_fixture_limit_applies_without_a_model(self):
+        entry = ("E0", "England", "Premier League", "europe", "eng.1", "E0")
+        games = [{"date": date.today() - timedelta(days=151), "home": "Home", "away": "Away",
+                  "hg": 1, "ag": 0, "market": None}]
+        upcoming = [{"provider": "OpenLigaDB", "home": "Home", "away": "Away",
+                     "kickoff": (datetime.now(timezone.utc) + timedelta(days=day)).isoformat()}
+                    for day in range(40, 0, -1)]
+        with patch.object(build, "DATA", self.root), \
+             patch.object(build.openligadb, "history", side_effect=sources.SourceUnavailable("offline")), \
+             patch.object(build.analysis_sources, "load", return_value=(games, upcoming)):
+            build.build_league(entry, {}, [])
+        payload = json.loads((self.root / "E0.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(payload["upcoming"]), 30)
+        kickoffs = [row["kickoff"] for row in payload["upcoming"]]
+        self.assertEqual(kickoffs, sorted(kickoffs))
+
 
 if __name__ == "__main__":
     unittest.main()

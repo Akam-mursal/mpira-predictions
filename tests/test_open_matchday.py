@@ -69,6 +69,20 @@ class OpenMatchdayTests(unittest.TestCase):
             self.assertEqual(len(upcoming), 1)
             self.assertEqual(upcoming[0]["provider"], "API-Football via RapidAPI")
 
+    def test_openligadb_fixtures_are_included_and_deduplicated(self):
+        history = [{"date": (NOW - timedelta(days=1)).date(), "home": "Home FC", "away": "Away FC",
+                    "hg": 2, "ag": 1, "market": None}]
+        kickoff = (NOW + timedelta(days=9)).isoformat()
+        fixture = {"id": "openligadb-1", "home": "Home FC", "away": "Away FC",
+                   "kickoff": kickoff, "validUntil": (NOW + timedelta(hours=48)).isoformat()}
+        duplicate = {"home": "Home", "away": "Away", "kickoff": kickoff}
+        with patch.object(open_matchday, "fixtures", return_value=[duplicate]):
+            _, upcoming = analysis_sources.load("E0", [], ".", [], [], None, None, NOW,
+                                                history=history, openliga_fixtures=[fixture])
+        self.assertEqual(len(upcoming), 1)
+        self.assertEqual(upcoming[0]["provider"], "OpenLigaDB")
+        self.assertEqual(upcoming[0]["validUntil"], fixture["validUntil"])
+
 
 if __name__ == "__main__":
     unittest.main()

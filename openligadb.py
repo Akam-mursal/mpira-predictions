@@ -120,7 +120,40 @@ def _matches(rows, slug, now):
     return sorted(matches.values(), key=lambda row: row["date"])
 
 
-def history(league_id, now):
+def _fixtures(rows, slug, now, fetched):
+    expires = fetched + MAX_CACHE_AGE
+    if expires <= now:
+        return []
+    found, conflicts, ids = {}, set(), {}
+    for row in rows:
+        if (not isinstance(row, dict) or row.get("leagueShortcut") != slug
+                or row.get("leagueSeason") != 2026 or row.get("matchIsFinished") is not False):
+            continue
+        kickoff = _time(row.get("matchDateTimeUTC"))
+        team1, team2 = row.get("team1"), row.get("team2")
+        home = team1.get("teamName") if isinstance(team1, dict) else None
+        away = team2.get("teamName") if isinstance(team2, dict) else None
+        match_id = row.get("matchID")
+        if (not kickoff or not now < kickoff or not date(2026, 7, 1) <= kickoff.date() < date(2027, 7, 1)
+                or (kickoff.hour == 0 and kickoff.minute == 0)
+                or type(match_id) is not int or match_id <= 0
+                or not isinstance(home, str) or not home.strip()
+                or not isinstance(away, str) or not away.strip() or home.strip() == away.strip()):
+            continue
+        match = {"home": home.strip(), "away": away.strip(), "kickoff": kickoff.isoformat(),
+                 "id": f"openligadb-{match_id}", "validUntil": expires.isoformat()}
+        key = (match["home"], match["away"])
+        if key in found and found[key] != match:
+            conflicts.add(key)
+        if match_id in ids and ids[match_id] != key:
+            conflicts.update((key, ids[match_id]))
+        ids[match_id] = key
+        found[key] = match
+    return sorted((match for key, match in found.items() if key not in conflicts),
+                  key=lambda match: match["kickoff"])
+
+
+def history(league_id, now, include_fixtures=False):
     slug = LEAGUES.get(league_id)
     if not slug:
         raise sources.SourceUnavailable("No OpenLigaDB mapping for this league")
@@ -136,8 +169,15 @@ def history(league_id, now):
     except (OSError, ValueError, KeyError, TypeError):
         pass
 
-    if cached and now - _time(cached["checked"]) < CHECK_INTERVAL:
-        return _matches(cached["rows"], slug, now), cached["checked"]
+    def result(saved):
+        history_rows = _matches(saved["rows"], slug, now)
+        if include_fixtures:
+            return history_rows, saved["checked"], _fixtures(saved["rows"], slug, now, _time(saved["fetched"]))
+        return history_rows, saved["checked"]
+
+    if (cached and now - _time(cached["checked"]) < CHECK_INTERVAL
+            and (not include_fixtures or now - _time(cached["fetched"]) < CHECK_INTERVAL)):
+        return result(cached)
 
     try:
         changes = {}
@@ -147,7 +187,8 @@ def history(league_id, now):
                 if not isinstance(changed, str) or not changed:
                     raise ValueError("invalid change timestamp")
                 changes[str(group)] = changed
-        if cached and changes and all(cached["changes"].get(group) == value for group, value in changes.items()):
+        if (cached and changes and all(cached["changes"].get(group) == value for group, value in changes.items())
+                and (not include_fixtures or now - _time(cached["fetched"]) < CHECK_INTERVAL)):
             cached["checked"] = now.isoformat()
             saved = cached
         else:
@@ -157,9 +198,9 @@ def history(league_id, now):
             saved = {"rows": rows, "fetched": now.isoformat(), "checked": now.isoformat(), "changes": changes}
         cache_file.parent.mkdir(parents=True, exist_ok=True)
         cache_file.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
-        return _matches(saved["rows"], slug, now), saved["checked"]
+        return result(saved)
     except (urllib.error.URLError, OSError, TimeoutError, ValueError, TypeError) as error:
         if cached:
             print(f"{league_id}: OpenLigaDB unavailable; using snapshot last checked {cached['checked']}: {error}", flush=True)
-            return _matches(cached["rows"], slug, now), cached["checked"]
+            return result(cached)
         raise sources.SourceUnavailable(f"OpenLigaDB unavailable: {error}") from error

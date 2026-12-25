@@ -71,6 +71,32 @@ class OpenLigaTests(unittest.TestCase):
             with self.assertRaises(sources.SourceUnavailable):
                 openligadb.history("E0", NOW + timedelta(hours=49))
 
+    def test_upcoming_fixtures_require_valid_season_and_expire_with_snapshot(self):
+        future = {**match("2027-01-03T15:00:00Z", finished=False), "matchID": 3}
+        past = {**match("2026-12-20T15:00:00Z", finished=False), "matchID": 4}
+        no_time = {**match("2027-01-04T00:00:00Z", finished=False), "matchID": 5}
+        wrong_season = {**match("2027-07-02T15:00:00Z", finished=False), "matchID": 6}
+        rows = [future, past, no_time, wrong_season]
+        fixtures = openligadb._fixtures(rows, "pl", NOW, NOW)
+        self.assertEqual(len(fixtures), 1)
+        self.assertEqual(fixtures[0]["id"], "openligadb-3")
+        self.assertEqual(fixtures[0]["validUntil"], (NOW + timedelta(hours=48)).isoformat())
+        self.assertEqual(openligadb._fixtures(rows, "pl", NOW, NOW - timedelta(hours=48)), [])
+        conflict = {**future, "matchID": 7, "matchDateTimeUTC": "2027-01-04T15:00:00Z"}
+        self.assertEqual(openligadb._fixtures([future, conflict], "pl", NOW, NOW), [])
+        reused_id = {**future, "team1": {"teamName": "Other"}}
+        self.assertEqual(openligadb._fixtures([future, reused_id], "pl", NOW, NOW), [])
+
+    def test_fixture_snapshots_refresh_even_if_current_matchdays_are_unchanged(self):
+        rows = self.rows + [{**match("2027-01-03T15:00:00Z", finished=False), "matchID": 3}]
+        def request(path):
+            return rows if path.startswith("/getmatchdata/") else "unchanged"
+        with patch.object(openligadb, "_request", side_effect=request) as fetch:
+            _, _, fixtures = openligadb.history("E0", NOW, include_fixtures=True)
+            self.assertEqual(len(fixtures), 1)
+            openligadb.history("E0", NOW + timedelta(hours=13), include_fixtures=True)
+            self.assertEqual(sum(call.args[0].startswith("/getmatchdata/") for call in fetch.call_args_list), 2)
+
     def test_conflicting_results_are_rejected(self):
         conflict = match("2026-12-20T12:00:00Z")
         conflict["matchResults"][1]["pointsTeam1"] = 3
@@ -115,7 +141,7 @@ class OpenLigaTests(unittest.TestCase):
     def test_derived_results_include_license_and_use_openligadb_for_predictions(self):
         import build
         results = openligadb._matches(self.rows, "pl", NOW)
-        with patch.object(openligadb, "history", return_value=(results, NOW.isoformat())), \
+        with patch.object(openligadb, "history", return_value=(results, NOW.isoformat(), [])), \
              patch.object(build, "DATA", Path(self.temp.name)), \
              patch.object(build.analysis_sources, "load", return_value=(results, [])):
             build.build_league(("E0", "England", "Premier League", "europe", "eng.1", "E0"), {})

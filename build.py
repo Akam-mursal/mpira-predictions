@@ -85,31 +85,40 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
     league_id, country, name, region, _, code = entry
     data_sources = ["OpenFootball"]
     history = None
+    openliga_fixtures = []
     if league_id in openligadb.LEAGUES:
         try:
-            history, checked = openligadb.history(league_id, datetime.now(timezone.utc))
+            if league_id == "E0":
+                history, checked, openliga_fixtures = openligadb.history(league_id, datetime.now(timezone.utc),
+                                                                         include_fixtures=True)
+            else:
+                history, checked = openligadb.history(league_id, datetime.now(timezone.utc))
             data_sources = ["OpenLigaDB"]
             write(DATA / "openligadb" / f"{league_id}.json", {
                 "provider": "OpenLigaDB", "source": "https://www.openligadb.de/",
                 "license": "ODbL-1.0", "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
-                "changes": "Finished 2026/27 results and consistency-checked penalty goals normalized and filtered for this league.",
+                "changes": "2026/27 results, consistency-checked penalty goals and available fixtures normalized and filtered for this league.",
                 "checked": checked,
                 "results": [{"date": row["date"].isoformat(), "home": row["home"], "away": row["away"],
                              "homeGoals": row["hg"], "awayGoals": row["ag"],
                              **({"homePenaltyGoals": row["hps"], "awayPenaltyGoals": row["aps"]}
                                 if "hps" in row else {})} for row in history],
+                "fixtures": openliga_fixtures,
             })
         except sources.SourceUnavailable as error:
             print(f"{league_id}: {error}; using OpenFootball", flush=True)
     try:
         matches, upcoming = analysis_sources.load(
             league_id, open_index, DATA, api_fixtures or [], free_matches, free_status, free_updated,
-            datetime.now(timezone.utc), history=history, matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows)
+            datetime.now(timezone.utc), history=history, matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows,
+            openliga_fixtures=openliga_fixtures)
     except sources.SourceUnavailable as error:
         print(f"{league_id}: {error}", flush=True)
         write(DATA / f"{league_id}.json", empty_league_payload(str(error)))
         return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
                 "available": False, "_today": []}
+    if league_id == "E0":
+        upcoming = sorted(upcoming, key=lambda event: event["kickoff"])[:engine.UPCOMING_LIMIT]
     colors, logos, today_events = {}, {}, []
     data_sources.extend(sorted({event["provider"] for event in upcoming}))
     if not matches:

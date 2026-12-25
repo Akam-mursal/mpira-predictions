@@ -93,7 +93,7 @@ def openfootball_history(league_id, archive, data_root, now):
 
 
 def load(league_id, archive, data_root, api_fixtures, free_matches, free_status, free_updated, now,
-         history=None, matchday_snapshot=None, sportdb_rows=()):
+         history=None, matchday_snapshot=None, sportdb_rows=(), openliga_fixtures=()):
     if history is None:
         history = openfootball_history(league_id, archive, data_root, now)
     teams = {team for row in history for team in (row["home"], row["away"])}
@@ -110,6 +110,11 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
         upcoming.append({"id": identifier, "kickoff": kickoff.isoformat(), "home": home, "away": away,
                          "live": False, "status": "Scheduled", "state": "pre", "liveScore": None,
                          "provider": provider, **({"validUntil": valid_until} if valid_until else {})})
+
+    conflicts = sportdb.conflicts(league_id, openliga_fixtures, sportdb_rows, teams, _team)
+    for index, row in enumerate(openliga_fixtures):
+        if index not in conflicts:
+            add(row["id"], row["kickoff"], row["home"], row["away"], "OpenLigaDB", row["validUntil"])
 
     api_league = api_football.LEAGUES.get(league_id)
     if api_league is not None:
