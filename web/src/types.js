@@ -24,6 +24,7 @@
  * @property {string} sourceNote
  * @property {string} disclaimer
  * @property {boolean} matchday
+ * @property {boolean} openligadb
  *
  * @typedef {Object} AccuracyRecord
  * @property {string} id

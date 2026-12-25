@@ -60,12 +60,13 @@ class FootballDataTests(unittest.TestCase):
     def test_build_does_not_download_football_data_for_model_training(self):
         entry = ("E0", "England", "Premier League", "europe", "eng.1", "E0")
         with patch.object(sources, "csv_matches") as csv_matches, \
+             patch.object(build.openligadb, "history", side_effect=sources.SourceUnavailable("offline")), \
              patch.object(build, "DATA", Path(self.temp.name)), \
              patch.object(analysis_sources, "load", side_effect=sources.SourceUnavailable("no history")) as load:
             result = build.build_league(entry, {})
         self.assertFalse(result["available"])
         csv_matches.assert_not_called()
-        self.assertNotIn("history", load.call_args.kwargs)
+        self.assertIsNone(load.call_args.kwargs["history"])
 
 
 if __name__ == "__main__":
