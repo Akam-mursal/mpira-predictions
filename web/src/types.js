@@ -23,6 +23,7 @@
  * @property {string} latestResult
  * @property {string} sourceNote
  * @property {string} disclaimer
+ * @property {boolean} matchday
  *
  * @typedef {Object} AccuracyRecord
  * @property {string} id

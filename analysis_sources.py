@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import api_football
+import open_matchday
 import sources
 
 DATASETS = {
@@ -80,13 +81,13 @@ def openfootball_history(league_id, archive, data_root, now):
 
 
 def load(league_id, archive, data_root, api_fixtures, free_matches, free_status, free_updated, now,
-         history=None):
+         history=None, matchday_snapshot=None):
     if history is None:
         history = openfootball_history(league_id, archive, data_root, now)
     teams = {team for row in history for team in (row["home"], row["away"])}
     upcoming = []
 
-    def add(identifier, kickoff_value, home_name, away_name, provider):
+    def add(identifier, kickoff_value, home_name, away_name, provider, valid_until=None):
         kickoff = api_football.parse_time(kickoff_value)
         home, away = _team(home_name, teams), _team(away_name, teams)
         if not kickoff or kickoff <= now or not home or not away or home == away:
@@ -96,7 +97,7 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
             return
         upcoming.append({"id": identifier, "kickoff": kickoff.isoformat(), "home": home, "away": away,
                          "live": False, "status": "Scheduled", "state": "pre", "liveScore": None,
-                         "provider": provider})
+                         "provider": provider, **({"validUntil": valid_until} if valid_until else {})})
 
     api_league = api_football.LEAGUES.get(league_id)
     if api_league is not None:
@@ -121,4 +122,13 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
                         "Free API Live Football Data via RapidAPI")
             except (KeyError, TypeError):
                 continue
+    for row in open_matchday.fixtures(league_id, matchday_snapshot, now):
+        home, away = _team(row["home"], teams), _team(row["away"], teams)
+        kickoff = api_football.parse_time(row["kickoff"])
+        if home and away and kickoff and any(
+                item["home"] == home and item["away"] == away
+                and api_football.parse_time(item["kickoff"]).date() == kickoff.date() for item in upcoming):
+            continue
+        add(f"matchday-{league_id}-{row['kickoff']}-{row['home']}-{row['away']}",
+            row["kickoff"], row["home"], row["away"], "open-matchday", row.get("validUntil"))
     return history, upcoming

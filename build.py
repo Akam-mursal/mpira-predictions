@@ -14,6 +14,7 @@ import api_football
 import analysis_sources
 import free_football
 import international_results
+import open_matchday
 import openfootball
 import sources
 
@@ -77,7 +78,8 @@ def empty_league_payload(reason, data_sources=()):
     }
 
 
-def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(), free_status=None, free_updated=None):
+def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(), free_status=None, free_updated=None,
+                 matchday_snapshot=None):
     league_id, country, name, region, _, code = entry
     data_sources = ["OpenFootball"]
     history = None
@@ -94,7 +96,7 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
     try:
         matches, upcoming = analysis_sources.load(
             league_id, open_index, DATA, api_fixtures or [], free_matches, free_status, free_updated,
-            datetime.now(timezone.utc), history=history)
+            datetime.now(timezone.utc), history=history, matchday_snapshot=matchday_snapshot)
     except sources.SourceUnavailable as error:
         print(f"{league_id}: {error}", flush=True)
         write(DATA / f"{league_id}.json", empty_league_payload(str(error)))
@@ -212,10 +214,11 @@ def main():
     odds = {}
     api_fixtures, provider_status = api_football.fetch_today()
     free_matches, free_leagues, free_status, free_updated = free_football.fetch_today(datetime.now(timezone.utc))
+    matchday_snapshot = open_matchday.snapshot(datetime.now(timezone.utc))
     built = {}
     with ProcessPoolExecutor(4) as pool:
         jobs = {pool.submit(build_league, e, odds, api_fixtures, open_index,
-                            free_matches, free_status, free_updated): e[0] for e in entries}
+                            free_matches, free_status, free_updated, matchday_snapshot): e[0] for e in entries}
         for job in as_completed(jobs):
             try:
                 built[jobs[job]] = job.result()
