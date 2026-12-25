@@ -4,7 +4,7 @@ import { Segmented } from './ui.jsx';
 
 export default function SubHeaderNav({ tab, onTab, meta }) {
   const { t } = useI18n();
-  const tabs = [['upcoming', Calendar], ['accuracy', Chart], ['analyse', Microscope]]
+  const tabs = [['upcoming', Calendar], ['accuracy', Chart], ['analyse', Microscope], ['history', Chart]]
     .map(([id, Icon]) => [id, <><Icon size={16} />{t(id)}</>]);
   return (
     <nav className="subheader">

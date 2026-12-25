@@ -9,9 +9,10 @@ makombe ya nchi kadhaa) za Ulaya, Amerika, Asia na Afrika. Lugha mbili (Kiswahil
 Takwimu za kona, kadi, penalti na substitutions zinaonyeshwa pale chanzo kinapozitoa tu.
 
 Website inaonyesha pia:
-- **Rollover za leo** (odds za haki ≥ 1.5) pamoja na status yake (live/pending/win/loss).
+- **Rollover za leo**: makadirio ya model (fair odds ≥ 1.5) yametenganishwa na odds za bookmaker. Chaguo la jumla halisi ya 1.50 hubaki tupu hadi ruhusa ya odds za bookmaker ithibitishwe.
 - **Countdown ya mechi** na **alama za live** (score + hali ya mchezo) pale chanzo kinapotoa live feed.
 - **Top scorers** wa ligi nzima na top scorer wa kila timu kwenye mechi husika (kutoka match-event data ya bure).
+- **Historia ya mechi** kutoka OpenFootball na rekodi za timu za taifa za International Results (CC0); mashindano/misimu hugunduliwa, na upatikanaji hutofautiana.
 - Ligi zisizo na data ya hivi karibuni (mfano Tanzania kwa sasa) huonekana na empty state badala ya kufichwa.
 
 GitHub Actions huendesha `build.py` kila baada ya saa 3 na kuchapisha matokeo kwenye GitHub Pages.
@@ -23,9 +24,10 @@ selected domestic cups) across Europe, the Americas, Asia and Africa. Swahili/En
 card, penalty and substitution statistics appear only where the data source provides them.
 
 The dashboard also includes:
-- **Today rollover picks** (fair odds ≥ 1.5) with live/pending/win/loss tracking.
+- **Today rollover**: model fair-odds estimates (≥1.5) are distinguished from bookmaker odds. The exact 1.50 bookmaker accumulator stays empty until display rights are verified.
 - **Kickoff countdown** and **live-match labels/scores** when live feed is available.
 - **League top scorers** and per-match team top scorers built from free match-event data.
+- **Match history** from OpenFootball and International Results national-team records (CC0); competitions and seasons are discovered, and availability varies.
 - Empty-state league entries when no recent free-source data is available (for example Tanzania at the moment).
 
 GitHub Actions runs `build.py` every 3 hours and publishes the result to GitHub Pages.
@@ -36,7 +38,8 @@ GitHub Actions runs `build.py` every 3 hours and publishes the result to GitHub 
 |---|---|
 | `sources.py` | League list and data download |
 | `markets.py`, `engine.py` | Poisson / Dixon-Coles model, markets and backtest |
-| `build.py` | Writes the JSON files to `dist/data` |
+| `openfootball.py`, `international_results.py` | Discover and normalize CC0 match archives into static JSON |
+| `build.py` | Writes league data and the historical archive index to `dist/data` |
 | `web/` | React dashboard (Vite), built into `dist` |
 
 ## Run locally / Kuendesha kwenye kompyuta
@@ -55,7 +58,7 @@ at another JSON source, or to pass a `payload` object directly (see `web/src/typ
 
 ## Data
 
-[football-data.co.uk](https://www.football-data.co.uk) and ESPN's public (unofficial) API.
+[OpenFootball's CC0 football.json archive](https://github.com/openfootball/football.json), [International Results](https://github.com/martj42/international_results) (CC0, historical international results from 1872 where published), [football-data.co.uk](https://www.football-data.co.uk) and ESPN's public (unofficial) API. OpenFootball coverage is partial and is not presented as complete worldwide coverage.
 Top-scorer extraction comes from ESPN match summaries (`keyEvents`) when those events include scorer names.
 
 > 18+. Makadirio ya takwimu, si uhakika. / Statistical estimates, not guarantees.

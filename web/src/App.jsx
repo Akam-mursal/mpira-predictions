@@ -6,6 +6,7 @@ import AccuracyTab from './AccuracyTab.jsx';
 import AnalyseTab from './AnalyseTab.jsx';
 import FilterToolbar from './FilterToolbar.jsx';
 import FooterDisclaimer from './FooterDisclaimer.jsx';
+import HistoryTab from './HistoryTab.jsx';
 import LeaguePicker from './LeaguePicker.jsx';
 import LeagueTopScorers from './LeagueTopScorers.jsx';
 import MatchCard from './MatchCard.jsx';
@@ -95,7 +96,8 @@ export default function App() {
   }
 
   let content;
-  if (empty && tab !== 'upcoming') content = <section className="panel">{empty}</section>;
+  if (tab === 'history') content = <HistoryTab key="history" />;
+  else if (empty && tab !== 'upcoming') content = <section className="panel">{empty}</section>;
   else if (tab === 'accuracy') content = <AccuracyTab key={entry?.id} league={data} onOpen={open} />;
   else if (tab === 'analyse') {
     content = <AnalyseTab leagueId={entry?.id} league={data} selection={selection} onSelection={setSelection} onOpen={open} />;

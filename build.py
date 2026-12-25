@@ -10,6 +10,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 import engine
+import international_results
+import openfootball
 import sources
 
 DATA = Path(__file__).parent / "dist" / "data"
@@ -103,10 +105,40 @@ def build_league(entry, odds):
             "upcoming": len(overview["upcoming"]), "stats": sorted(backtest["categories"]), "available": True}
 
 
+def build_history():
+    history = DATA / "history"
+    history_datasets, history_providers = [], []
+    providers = (
+        ("OpenFootball", openfootball.sync_archive,
+         history / "openfootball", sources.CACHE.parent / "openfootball"),
+        ("International Football Results", international_results.sync_archive,
+         history / "international_results", sources.CACHE.parent / "international_results"),
+    )
+    for name, sync, output, cache in providers:
+        try:
+            archive = sync(output, cache)
+            history_datasets.extend(archive["datasets"])
+            history_providers.append({
+                "name": archive["provider"],
+                "license": archive["license"],
+                "source": archive["source"],
+                "updated": archive["updated"],
+            })
+        except Exception as error:
+            print(f"{name} archive update failed: {error}", flush=True)
+    write(history / "index.json", {
+        "updated": datetime.now(timezone.utc).isoformat(),
+        "coverage": "Partial provider-published historical results and fixtures; availability varies by competition and year.",
+        "providers": history_providers,
+        "datasets": sorted(history_datasets, key=lambda item: (item["season"], item["competition"]), reverse=True),
+    })
+
+
 def main():
     wanted = sys.argv[1:]
     entries = [e for e in sources.LEAGUES if not wanted or e[0] in wanted]
     shutil.rmtree(DATA, ignore_errors=True)
+    build_history()
     odds = sources.upcoming_odds()
     built = {}
     with ProcessPoolExecutor(4) as pool:
