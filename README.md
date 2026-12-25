@@ -33,6 +33,21 @@ The dashboard also includes:
 
 GitHub Actions runs `build.py` every 3 hours and publishes the result to GitHub Pages.
 
+### Optional API-Football via RapidAPI
+
+Set the repository Actions secret `RAPIDAPI_KEY` in GitHub Settings → Secrets and variables → Actions.
+Do not put the key in source files or browser code. Subscribe to API-Football on RapidAPI and check its
+current plan, quotas and data-use terms before enabling it. For local builds, set `RAPIDAPI_KEY` in the
+process environment. Rotate any key shared in chat or otherwise exposed.
+
+Each build makes at most one API-Football request for today's fixtures in Africa/Dar_es_Salaam.
+For explicitly mapped competitions, only a uniquely matched existing fixture with matching team names
+and kickoff can receive an in-progress score and status. Unmatched fixtures and finished results are not
+imported or used to train the model. The site shows this source only when a match was updated; because
+the site is rebuilt every three hours, scores can be stale and are not a real-time feed. Missing keys,
+provider errors, quota exhaustion and unsupported competitions leave existing sources unchanged. The
+integration does not guarantee coverage or prediction accuracy, and does not request bookmaker odds.
+
 ## Structure
 
 | Path | Contents |

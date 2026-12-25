@@ -10,6 +10,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 import engine
+import api_football
 import international_results
 import openfootball
 import sources
@@ -73,10 +74,13 @@ def empty_league_payload(reason, data_sources=()):
     }
 
 
-def build_league(entry, odds):
+def build_league(entry, odds, api_fixtures=None):
     league_id, country, name, region, _, code = entry
     data_sources = (["ESPN"] if entry[4] else []) + (["football-data.co.uk"] if code else [])
     matches, upcoming, colors = sources.load(entry)
+    upcoming, api_used = api_football.apply_snapshot(league_id, upcoming, api_fixtures or [])
+    if api_used:
+        data_sources.append("API-Football via RapidAPI (scheduled snapshot)")
     # ligi ambayo chanzo hakina matokeo mapya wala ratiba haionyeshwi
     if not upcoming and (not matches or (date.today() - matches[-1]["date"]).days > STALE_DAYS):
         reason = "No recent free-source data for this league yet."
@@ -144,9 +148,10 @@ def main():
     shutil.rmtree(DATA, ignore_errors=True)
     build_history()
     odds = sources.upcoming_odds()
+    api_fixtures = api_football.fetch_today()
     built = {}
     with ProcessPoolExecutor(4) as pool:
-        jobs = {pool.submit(build_league, e, odds): e[0] for e in entries}
+        jobs = {pool.submit(build_league, e, odds, api_fixtures): e[0] for e in entries}
         for job in as_completed(jobs):
             try:
                 built[jobs[job]] = job.result()

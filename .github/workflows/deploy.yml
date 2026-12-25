@@ -41,6 +41,8 @@ jobs:
           key: espn-v2-${{ github.run_id }}
           restore-keys: espn-v2-
       - run: python build.py
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
       - uses: actions/cache/save@v4
         if: always() # hifadhi data iliyopakuliwa hata build ikishindwa
         with:
