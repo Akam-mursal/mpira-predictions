@@ -99,6 +99,7 @@ class AnalysisSourcesTests(unittest.TestCase):
         upcoming = [{"provider": "API-Football via RapidAPI", "home": "Home", "away": "Away",
                      "kickoff": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()}]
         with patch.object(build, "DATA", self.root), \
+             patch.object(build.openligadb, "history", side_effect=sources.SourceUnavailable("offline")), \
              patch.object(sources, "csv_matches", side_effect=sources.SourceUnavailable("offline")), \
              patch.object(build.analysis_sources, "load", return_value=(old, upcoming)):
             result = build.build_league(entry, {}, [])
@@ -135,6 +136,7 @@ class AnalysisSourcesTests(unittest.TestCase):
         games = [{"date": date(2026, 12, day), "home": "Home", "away": "Away",
                   "hg": 1, "ag": 0, "market": None} for day in range(1, 26)]
         with patch.object(build, "DATA", self.root), \
+             patch.object(build.openligadb, "history", side_effect=sources.SourceUnavailable("offline")), \
              patch.object(build.analysis_sources, "load", return_value=(games, [])):
             build.build_league(entry, {}, [])
         payload = json.loads((self.root / "E0.json").read_text(encoding="utf-8"))

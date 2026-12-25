@@ -15,6 +15,7 @@ import analysis_sources
 import free_football
 import open_matchday
 import openfootball
+import openligadb
 import sources
 import sportdb
 
@@ -83,10 +84,25 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
                  matchday_snapshot=None, sportdb_rows=()):
     league_id, country, name, region, _, code = entry
     data_sources = ["OpenFootball"]
+    history = None
+    if league_id in openligadb.LEAGUES:
+        try:
+            history, checked = openligadb.history(league_id, datetime.now(timezone.utc))
+            data_sources = ["OpenLigaDB"]
+            write(DATA / "openligadb" / f"{league_id}.json", {
+                "provider": "OpenLigaDB", "source": "https://www.openligadb.de/",
+                "license": "ODbL-1.0", "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+                "changes": "Finished 2026/27 results normalized and filtered for this league.",
+                "checked": checked,
+                "results": [{"date": row["date"].isoformat(), "home": row["home"], "away": row["away"],
+                             "homeGoals": row["hg"], "awayGoals": row["ag"]} for row in history],
+            })
+        except sources.SourceUnavailable as error:
+            print(f"{league_id}: {error}; using OpenFootball", flush=True)
     try:
         matches, upcoming = analysis_sources.load(
             league_id, open_index, DATA, api_fixtures or [], free_matches, free_status, free_updated,
-            datetime.now(timezone.utc), matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows)
+            datetime.now(timezone.utc), history=history, matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows)
     except sources.SourceUnavailable as error:
         print(f"{league_id}: {error}", flush=True)
         write(DATA / f"{league_id}.json", empty_league_payload(str(error)))

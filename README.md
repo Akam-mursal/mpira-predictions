@@ -5,7 +5,9 @@
 ## English
 
 Football match probabilities, accuracy tracking and head-to-head analysis in English.
-The model uses verified OpenFootball results for explicitly mapped leagues. Football-Data.co.uk is
+The model uses OpenLigaDB results for the English Premier League, German Bundesliga 1 and 2, Dutch
+Eredivisie and UEFA Champions League when available, otherwise verified OpenFootball results for
+explicitly mapped leagues. Football-Data.co.uk is
 not automatically downloaded or used for model training because its stated usage conditions restrict
 data-training products. Results are restricted to the 2026/27 season (1 July 2026 to 30 June 2027),
 or the 2026 and 2027 calendar seasons for calendar-year leagues. The Results view includes published
@@ -26,8 +28,22 @@ The workflow uses its built-in read-only GitHub token for source discovery to re
 If OpenFootball discovery cannot be verified, the build fails instead of replacing the live dashboard
 with empty data. OpenFootball updates depend on its upstream contributors and are not a live feed.
 
-The Today tab is not displayed. API data is not used as historical model training data; missing or
-failed providers do not supply fixtures for analysis.
+The Today tab is not displayed. Optional RapidAPI and SportDB data is not used as historical model
+training data; missing or failed providers do not supply fixtures for analysis.
+
+### OpenLigaDB
+
+[OpenLigaDB](https://www.openligadb.de/) provides community-maintained data under
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each published normalized results
+database is available without restrictions at `data/openligadb/<league-id>.json` under the same
+license, with source, modification and license information. Model predictions are separate works.
+OpenLigaDB does not grant rights to the external club logos in its API, so they are not imported.
+
+The server-side build caches each league centrally and checks the latest and next matchdays at most
+every 12 hours using `getlastchangedate`; a changed or newly tracked matchday triggers a full refresh.
+Older matchday corrections may not be detected until a tracked matchday changes. Requests use jitter
+and backoff; if the API is unavailable, the build uses a snapshot last checked within 48 hours or
+falls back to OpenFootball. Community data may be incomplete or incorrect and is not live.
 
 ### Optional API-Football via RapidAPI
 
@@ -78,6 +94,7 @@ its raw data. Its open historical coverage is partial: e.g. its English Premier 
 | `sources.py` | League list and legacy Football-Data.co.uk CSV parser (not used by the build) |
 | `analysis_sources.py` | Verified OpenFootball results and conservative API fixture matching |
 | `open_matchday.py` | Commit-pinned, freshness-checked open-matchday fixtures |
+| `openligadb.py` | Centrally cached and validated OpenLigaDB season results |
 | `markets.py`, `engine.py` | Poisson / Dixon-Coles model, markets and backtest |
 | `openfootball.py`, `international_results.py` | Discover and normalize CC0 match archives; the build publishes only selected OpenFootball seasons |
 | `build.py` | Writes league data and the historical archive index to `dist/data` |
