@@ -2,19 +2,9 @@
 
 **Website:** https://akam-mursal.github.io/mpira-predictions/
 
-## Kiswahili
-
-Makadirio ya mechi za mpira, ufuatiliaji wa usahihi na uchambuzi wa head to head. Lugha mbili
-(Kiswahili/English) na mwanga/giza. Matokeo ya OpenFootball yaliyothibitishwa ndiyo yanayotumika
-kwenye model; ratiba hutoka kwenye API zilizoidhinishwa tu inapowezekana kulinganisha timu kwa uhakika.
-Ligi zisizo na data ya kutosha au ya hivi karibuni huonekana tupu badala ya kutoa makadirio.
-Takwimu za kona, kadi, penalti, substitutions na wafungaji hazionyeshwi bila data inayozihalalisha.
-
-GitHub Actions huendesha `build.py` kila baada ya saa 3 na kuchapisha matokeo kwenye GitHub Pages.
-
 ## English
 
-Football match probabilities, accuracy tracking and head-to-head analysis in Swahili and English.
+Football match probabilities, accuracy tracking and head-to-head analysis in English.
 The model uses verified OpenFootball results for explicitly mapped leagues. Available authorized API
 fixtures are included only when their competition and both teams can be matched unambiguously.
 Leagues without sufficient results or a result from the last 150 days remain unavailable; data older
@@ -61,7 +51,7 @@ As the cache refreshes every 12 hours, fixtures may be unavailable between refre
 | `build.py` | Writes league data and the historical archive index to `dist/data` |
 | `web/` | React dashboard (Vite), built into `dist` |
 
-## Run locally / Kuendesha kwenye kompyuta
+## Run locally
 
 ```
 cd web
@@ -85,4 +75,4 @@ the current model. ESPN and Football-Data.co.uk automated imports are disabled p
 [Football-Data.co.uk](https://www.football-data.co.uk/data.php) restricts automated and AI training use.
 Existing local caches and records are not deleted, but these providers' data is not used by the model.
 
-> 18+. Makadirio ya takwimu, si uhakika. / Statistical estimates, not guarantees.
+> 18+. Statistical estimates, not guarantees.

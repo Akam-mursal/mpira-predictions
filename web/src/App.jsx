@@ -24,7 +24,6 @@ function useStored(key, initial) {
 
 export default function App() {
   const [theme, setTheme] = useStored('akam.theme', 'dark');
-  const [lang, setLang] = useStored('akam.lang', navigator.language.startsWith('sw') ? 'sw' : 'en');
   const [savedLeague, setLeague] = useStored('akam.league', 'E0');
   const [tab, setTab] = useState('upcoming');
   const [query, setQuery] = useState('');
@@ -33,7 +32,7 @@ export default function App() {
   const [detail, setDetail] = useState(null);
   const [picking, setPicking] = useState(false);
   const [selection, setSelection] = useState({});
-  const i18n = useMemo(() => translator(lang), [lang]);
+  const i18n = useMemo(() => translator(), []);
   const { t } = i18n;
 
   const index = useIndex();
@@ -46,7 +45,6 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#040a06' : '#f3fcf7');
   }, [theme]);
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   // kitufe cha "back" cha simu kifunge uchambuzi, si kuondoka kwenye website
   const open = useCallback((home, away, date) => {
     history.pushState({ match: true }, '');
@@ -106,8 +104,7 @@ export default function App() {
     <I18n.Provider value={i18n}>
       <div className="app">
         <TopHeader league={entry} theme={theme} onLeague={() => setPicking(true)}
-          onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          onLanguage={() => setLang(lang === 'sw' ? 'en' : 'sw')} />
+          onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
         <SubHeaderNav tab={tab} onTab={setTab} meta={meta} />
         {meta.stale && <small className="source-warning" role="status">{t('staleAnalysis')}</small>}
         <main>

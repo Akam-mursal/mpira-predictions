@@ -1,71 +1,6 @@
 import { createContext, useContext } from 'react';
 
 const TEXT = {
-  sw: {
-    upcoming: 'Zijazo', accuracy: 'Usahihi', analyse: 'Chambua', history: 'Historia', loading: 'Inapakia…',
-    error: 'Imeshindwa kupakia data.', retry: 'Jaribu tena',
-    updated: 'Imesasishwa', latestResult: 'Matokeo ya mwisho', source: 'Chanzo', noMeta: 'Bado hakuna data iliyopakiwa',
-    sourceNote: 'OpenFootball', sourceUnavailable: 'Chanzo cha bure hakijatoa data mpya kwa ligi hii bado.',
-    staleAnalysis: 'Tahadhari: matokeo ya model yana zaidi ya siku 30; uchambuzi unaweza kuwa wa zamani.',
-    disclaimer: 'Makadirio ya takwimu tu, si uhakika wa matokeo.',
-    age: '18+', risk: 'Bashiri kwa uwajibikaji; unaweza kupoteza pesa.', attribution: 'Data',
-    league: 'Ligi', chooseLeague: 'Chagua ligi', searchLeague: 'Tafuta ligi au nchi…',
-    europe: 'Ulaya', americas: 'Amerika', asia: 'Asia na Oceania', africa: 'Afrika',
-    search: 'Tafuta timu au kifupisho…', clear: 'Futa',
-    all: 'Zote', resultFilter: '1X2 / Double Chance', subsFilter: 'Substitutions', cardsFilter: 'Kadi',
-    modelFairFilter: 'Fair odds za model ≥1.5',
-    insights: 'Muhtasari',
-    modelFairShort: 'Fair model',
-    rolloverTarget: 'Mchanganyiko wa odds jumla 1.50',
-    realOddsUnavailable: 'Chanzo kilichoidhinishwa cha odds halisi za bookmaker hakipatikani.',
-    rolloverOddsDisclosure: 'Rollover ya jumla sawa kabisa na 1.50 itabaki tupu hadi chanzo na ruhusa ya kuonyesha odds za bookmaker zithibitishwe. Fair odds za model si odds za bookmaker.',
-    modelFairOdds: 'Fair odds (model)',
-    notGuaranteed: 'Hakuna matokeo yaliyohakikishwa.',
-    historyCoverage: 'Matokeo na ratiba za OpenFootball pamoja na matokeo ya timu za taifa; upatikanaji hutofautiana kwa mashindano na mwaka.',
-    archiveUpdated: 'Archive imesawazishwa',
-    competitionSeason: 'Mashindano · msimu',
-    archiveUnavailable: 'Archive ya historia haipatikani',
-    historySearch: 'Tafuta mashindano au timu…',
-    fromDate: 'Kuanzia',
-    toDate: 'Hadi',
-    historyLoadError: 'Data ya historia haikupatikana.',
-    historyRetryHint: 'Jaribu tena baadaye; archive hutegemea data iliyochapishwa na provider.',
-    historyEmpty: 'Hakuna mechi zinazolingana',
-    historyEmptyHint: 'Badili mashindano, timu, au tarehe.',
-    versus: 'dhidi ya',
-    scheduled: 'Ratiba',
-    neutralVenue: 'Uwanja wa upande wowote',
-    matches: 'Mechi', avgConfidence: 'Wastani wa uhakika', strong: 'Chaguo ≥70%', modelAccuracy: 'Usahihi 1X2',
-    emptyMatches: 'Hakuna mechi zijazo kwa sasa', emptyMatchesHint: 'Ratiba ikitangazwa itaonekana hapa. Jaribu ligi nyingine.',
-    emptySearch: 'Hakuna mechi inayolingana', emptySearchHint: 'Badilisha utafutaji au kichujio.',
-    noMarket: 'Hakuna data ya kipengele hiki', predicted: 'Utabiri', draw: 'Sare',
-    hitRate: 'Chaguo bora', bookies: 'Bookmakers', alwaysHome: 'Nyumbani daima', exact: 'Matokeo kamili',
-    marketsView: 'Vipengele', records: 'Rekodi', said: 'ilisema', happened: 'ilitokea',
-    fixture: 'Mechi', pick: 'Chaguo', chance: 'Uwezekano', outcome: 'Matokeo',
-    hit: 'Sahihi', miss: 'Kosa', pending: 'Inasubiri',
-    emptyRecords: 'Hakuna rekodi za usahihi bado', emptyRecordsHint: 'Rekodi huonekana baada ya mechi za ligi hii kuchezwa.',
-    homeTeam: 'Timu ya nyumbani', awayTeam: 'Timu ya ugenini', select: 'Chagua timu', swap: 'Badilisha upande',
-    fullAnalysis: 'Uchambuzi kamili', emptyAnalyse: 'Hakuna timu za kulinganisha',
-    emptyAnalyseHint: 'Timu huonekana data ya ligi ikipakiwa.', pickTwo: 'Chagua timu mbili tofauti',
-    winProb: 'Uwezekano wa kushinda', xg: 'Makadirio ya magoli ya model', points: 'Pointi msimu huu',
-    goalsFor: 'Magoli yaliyofungwa', goalsAgainst: 'Magoli yaliyofungwa dhidi', sot: 'Shuti langoni / mechi',
-    cornersAvg: 'Kona / mechi', yellowsAvg: 'Kadi za njano / mechi', h2hWins: 'Ushindi wa H2H',
-    previous: 'Iliyopita', next: 'Inayofuata', close: 'Funga',
-    liveNow: 'Live', startsIn: 'Inaanza ndani ya', ended: 'Imemalizika', win: 'Win', loss: 'Loss',
-    topScorer: 'Top scorer', leagueTopScorers: 'Top scorers wa ligi',
-    summary: 'Muhtasari', markets: 'Options', form: 'Fomu', h2h: 'H2H', best: 'Chaguo bora la mechi',
-    breakdown: 'Uwezekano wa matokeo', rationale: 'Kwa nini chaguo hili',
-    over25: 'Zaidi ya magoli 2.5', btts: 'Timu zote kufunga', scores: 'Matokeo yanayowezekana zaidi',
-    vsBookies: 'Kulinganisha na bookmakers', actual: 'Matokeo halisi', was: 'Ilikuwa', expected: 'yanayotarajiwa',
-    fair: 'odds za haki', season: 'usahihi', fairNote: 'Gusa kipengele kuona options zote. Odds za haki = 1 ÷ uwezekano.',
-    played: 'mechi', pts: 'pointi', goals: 'magoli', noH2h: 'Hawajakutana kwenye ligi hii katika misimu ya karibuni.',
-    homeShort: 'N', awayShort: 'U', W: 'S', D: 'D', L: 'P', yes: 'Ndiyo', no: 'Hapana', over: 'Zaidi ya', under: 'Chini ya',
-    result: 'Matokeo (1X2)', double: 'Double chance', totalGoals: 'Jumla ya magoli', corners: 'Kona',
-    yellows: 'Kadi za njano', reds: 'Red card', pens: 'Penalti', subs: 'Substitutions',
-    rationaleText: (h, a, xh, xa, pick, p) => `Model inatarajia magoli ${xh} kwa ${h} na ${xa} kwa ${a}. Chaguo “${pick}” lina uwezekano wa ${p}.`,
-    rationaleHistory: (said, actual, n) => `Kwenye mechi ${n} zilizopita, kipengele hiki kilitabiri ${said} na kikatokea ${actual}.`,
-    theme: 'Badili mwanga', language: 'Lugha',
-  },
   en: {
     upcoming: 'Upcoming', accuracy: 'Accuracy', analyse: 'Analyse', history: 'History', loading: 'Loading…',
     error: 'Could not load data.', retry: 'Retry',
@@ -129,15 +64,15 @@ const TEXT = {
     yellows: 'Yellow cards', reds: 'Red card', pens: 'Penalty', subs: 'Substitutions',
     rationaleText: (h, a, xh, xa, pick, p) => `The model expects ${xh} goals for ${h} and ${xa} for ${a}. “${pick}” comes out at ${p}.`,
     rationaleHistory: (said, actual, n) => `Over ${n} past matches this market predicted ${said} and landed ${actual}.`,
-    theme: 'Toggle light / dark', language: 'Language',
+    theme: 'Toggle light / dark',
   },
 };
 
 export const pct = v => (v == null ? '–' : `${Math.round(v * 100)}%`);
 
-export function translator(lang) {
-  const t = key => TEXT[lang][key] ?? key;
-  const locale = lang === 'sw' ? 'sw' : 'en-GB';
+export function translator() {
+  const t = key => TEXT.en[key] ?? key;
+  const locale = 'en-GB';
   const marketName = id => t(id === 'goals' ? 'totalGoals' : id);
   const option = code => (code === 'yes' || code === 'no' ? t(code)
     : code[0] === 'o' ? `${t('over')} ${code.slice(1)}`
@@ -145,8 +80,8 @@ export function translator(lang) {
   const date = (iso, options = { day: 'numeric', month: 'short' }) => new Date(iso).toLocaleDateString(locale, options);
   const dateTime = iso => new Date(iso).toLocaleString(locale,
     { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return { lang, t, marketName, option, date, dateTime, marketLabel: (id, code) => `${marketName(id)}: ${option(code)}` };
+  return { t, marketName, option, date, dateTime, marketLabel: (id, code) => `${marketName(id)}: ${option(code)}` };
 }
 
-export const I18n = createContext(translator('en'));
+export const I18n = createContext(translator());
 export const useI18n = () => useContext(I18n);
