@@ -76,6 +76,7 @@ export default function App() {
     sourceNote: data.unavailableReason ? t('sourceUnavailable') : data.dataSources?.length
       ? data.dataSources.join(' · ') : t('sourceNote'),
     stale: data.latest?.date && Date.now() - Date.parse(`${data.latest.date}T00:00:00Z`) > 30 * 86400e3,
+    matchday: data.dataSources?.includes('open-matchday'),
     disclaimer: t('disclaimer'),
   };
 

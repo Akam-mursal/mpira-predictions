@@ -93,7 +93,7 @@ export const teamInfo = (league, name) => ({
 export function toMatches(league, filter, formatKickoff) {
   const soon = Date.now() - 3 * 3600e3;
   return league.upcoming
-    .filter(m => new Date(m.kickoff) > soon)
+    .filter(m => new Date(m.kickoff) > soon && (!m.validUntil || Date.parse(m.validUntil) > Date.now()))
     .map(m => {
       const home = teamInfo(league, m.home);
       const away = teamInfo(league, m.away);
