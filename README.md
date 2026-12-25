@@ -56,6 +56,20 @@ integration does not guarantee coverage or prediction accuracy, and does not req
 Provider-reported fixtures and scores may also appear in the separate Today view, including competitions
 without prediction models; the existing ESPN source takes precedence when both cover the same league.
 
+### Optional Free API Live Football Data via RapidAPI
+
+This is a separate RapidAPI subscription from API-Football. Rotate any key shared in chat, then set the
+new key as the GitHub Actions secret `FREE_FOOTBALL_RAPIDAPI_KEY`; never put it in browser code or source.
+The [provider's Basic plan](https://rapidapi.com/Creativesdev/api/free-api-live-football-data/pricing)
+currently has a hard limit of 100 requests per month. The build caches match requests for 12 hours and
+league metadata for 24 hours (up to 93 scheduled requests in a 31-day month when the cache persists).
+Manual tests, lost caches, or other applications using the subscription also consume its quota.
+
+The Today view displays provider-reported fixtures and scores, with the actual snapshot time shown.
+Scores are not live updates: they may be at least 12 hours old, and coverage and timezone boundaries can
+vary. Existing matched ESPN/API-Football fixtures take precedence; extra matches have no analysis unless
+an existing report is available. Missing, denied, or exhausted subscriptions leave other sources in use.
+
 ## Structure
 
 | Path | Contents |
