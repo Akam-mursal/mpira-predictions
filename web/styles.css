@@ -181,6 +181,7 @@ button.card { transition: transform .2s, box-shadow .2s, border-color .2s, backg
   border: 2.5px solid var(--team); background: color-mix(in srgb, var(--team) 16%, var(--surface));
   font: 700 10px "JetBrains Mono", monospace; color: var(--text);
 }
+.crest img { width: 85%; height: 85%; object-fit: contain; }
 .score { text-align: center; line-height: 1.1; }
 .score small { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: .06em; }
 .score b { font-size: 18px; }

@@ -61,6 +61,7 @@ def empty_league_payload(reason, data_sources=()):
         "dataSources": list(data_sources),
         "codes": {},
         "colors": {},
+        "logos": {},
         "backtest": {
             "rows": [],
             "count": 0,
@@ -77,7 +78,7 @@ def empty_league_payload(reason, data_sources=()):
 def build_league(entry, odds, api_fixtures=None):
     league_id, country, name, region, _, code = entry
     data_sources = (["ESPN"] if entry[4] else []) + (["football-data.co.uk"] if code else [])
-    matches, upcoming, colors = sources.load(entry)
+    matches, upcoming, colors, logos = sources.load(entry)
     upcoming, api_used = api_football.apply_snapshot(league_id, upcoming, api_fixtures or [])
     if api_used:
         data_sources.append("API-Football via RapidAPI (scheduled snapshot)")
@@ -94,7 +95,7 @@ def build_league(entry, odds, api_fixtures=None):
     teams = overview["teams"]
     codes = team_codes(sorted(set(teams) | {t for r in backtest["rows"] for t in (r["home"], r["away"])}))
     write(DATA / f"{league_id}.json", {
-        **overview, "codes": codes, "colors": colors, "backtest": backtest, "dataSources": data_sources,
+        **overview, "codes": codes, "colors": colors, "logos": logos, "backtest": backtest, "dataSources": data_sources,
     })
 
     # faili moja kwa kila timu ya nyumbani: mechi zote inazoweza kucheza + zilizochezwa

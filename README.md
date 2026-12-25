@@ -76,5 +76,6 @@ at another JSON source, or to pass a `payload` object directly (see `web/src/typ
 
 [OpenFootball's CC0 football.json archive](https://github.com/openfootball/football.json), [International Results](https://github.com/martj42/international_results) (CC0, historical international results from 1872 where published), [football-data.co.uk](https://www.football-data.co.uk) and ESPN's public (unofficial) API. OpenFootball coverage is partial and is not presented as complete worldwide coverage.
 Top-scorer extraction comes from ESPN match summaries (`keyEvents`) when those events include scorer names.
+Team crests use image URLs supplied by ESPN where available; team abbreviations remain the fallback.
 
 > 18+. Makadirio ya takwimu, si uhakika. / Statistical estimates, not guarantees.

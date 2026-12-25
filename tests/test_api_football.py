@@ -96,11 +96,14 @@ class BuildIntegrationTests(unittest.TestCase):
         entry = ("E0", "England", "Premier League", "europe", "eng.1", "E0")
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(build, "DATA", Path(directory)), \
-                 patch.object(build.sources, "load", return_value=([{"date": date.today()}], [match()], {})), \
+                 patch.object(build.sources, "load", return_value=(
+                     [{"date": date.today()}], [match()], {},
+                     {"Arsenal": "https://a.espncdn.com/i/teamlogos/soccer/500/1.png"})), \
                  patch.object(build.engine, "League", FakeLeague):
                 build.build_league(entry, {}, [fixture()])
             payload = json.loads((Path(directory) / "E0.json").read_text(encoding="utf-8"))
         self.assertEqual(payload["upcoming"][0]["liveScore"], "1-0")
+        self.assertEqual(payload["logos"]["Arsenal"], "https://a.espncdn.com/i/teamlogos/soccer/500/1.png")
         self.assertIn("API-Football via RapidAPI (scheduled snapshot)", payload["dataSources"])
 
 
