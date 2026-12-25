@@ -42,6 +42,7 @@ jobs:
           restore-keys: espn-v2-
       - run: python build.py
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           FREE_FOOTBALL_RAPIDAPI_KEY: ${{ secrets.FREE_FOOTBALL_RAPIDAPI_KEY }}
       - uses: actions/cache/save@v4

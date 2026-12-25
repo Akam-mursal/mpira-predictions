@@ -2,10 +2,11 @@
 import json
 import re
 import time
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from pathlib import Path
+
+import github_requests
 
 REPOSITORY = "openfootball/football.json"
 BRANCH = "master"
@@ -15,9 +16,7 @@ SEASON_FILE = re.compile(r"^\d{4}(?:-\d{2})?/[A-Za-z0-9._-]+\.json$")
 
 
 def _request(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "Akam-Stats/1.0"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+    return github_requests.request(url, TREE_URL)
 
 
 def _score(value):

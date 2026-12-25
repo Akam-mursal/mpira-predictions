@@ -2,10 +2,11 @@
 import csv
 import io
 import json
-import urllib.request
 from collections import defaultdict
 from datetime import date, datetime, timezone
 from pathlib import Path
+
+import github_requests
 
 REPOSITORY = "martj42/international_results"
 BRANCH = "master"
@@ -14,9 +15,7 @@ RAW_URL = f"https://raw.githubusercontent.com/{REPOSITORY}/{BRANCH}/results.csv"
 
 
 def _request(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "Akam-Stats/1.0"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+    return github_requests.request(url, TREE_URL)
 
 
 def _score(value):

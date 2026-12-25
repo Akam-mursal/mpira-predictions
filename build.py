@@ -196,6 +196,8 @@ def main():
     entries = [e for e in sources.LEAGUES if not wanted or e[0] in wanted]
     shutil.rmtree(DATA, ignore_errors=True)
     open_index = build_history()
+    if not any(item.get("verified") for item in open_index):
+        sys.exit("OpenFootball discovery is unavailable; refusing to publish an unverified empty dashboard.")
     odds = {}
     api_fixtures, provider_status = api_football.fetch_today()
     free_matches, free_leagues, free_status, free_updated = free_football.fetch_today(datetime.now(timezone.utc))

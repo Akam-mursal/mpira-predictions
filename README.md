@@ -12,6 +12,9 @@ than 30 days is flagged as stale. Coverage is partial. Expected goals
 shown by the model are estimates from historical scores, not observed shot-based xG.
 
 GitHub Actions runs `build.py` every 3 hours and publishes the result to GitHub Pages.
+The workflow uses its built-in read-only GitHub token for source discovery to reduce API rate limits.
+If OpenFootball discovery cannot be verified, the build fails instead of replacing the live dashboard
+with empty data. OpenFootball updates depend on its upstream contributors and are not a live feed.
 
 The Today tab is not displayed. API data is not used as historical model training data; missing or
 failed providers do not supply fixtures for analysis.

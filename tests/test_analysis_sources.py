@@ -78,6 +78,13 @@ class AnalysisSourcesTests(unittest.TestCase):
         with self.assertRaises(sources.SourceUnavailable):
             self.load()
 
+    def test_build_refuses_to_publish_when_no_source_discovery_is_verified(self):
+        with patch.object(build, "DATA", self.root / "dist"), \
+             patch.object(build, "build_history", return_value=[{"verified": False}]), \
+             patch.object(build.sys, "argv", ["build.py"]):
+            with self.assertRaisesRegex(SystemExit, "refusing to publish"):
+                build.main()
+
     def test_unapproved_sources_cannot_fetch(self):
         with patch.object(sources, "fetch") as fetch:
             for operation, args in ((sources.espn, ("E0", "eng.1")), (sources.csv_matches, ("E0",)),
