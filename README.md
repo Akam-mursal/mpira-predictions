@@ -14,7 +14,8 @@ or the 2026 and 2027 calendar seasons for calendar-year leagues. The Results vie
 scores even when there is insufficient data for a prediction; accuracy only counts actual backtests.
 Available API fixtures are included only when their competition and both teams can be matched unambiguously.
 [open-matchday](https://github.com/oladeeayo/open-matchday) supplies upcoming fixtures for mapped
-leagues when its latest build is less than 48 hours old and both teams match the historical data;
+leagues when its latest build is less than 48 hours old. Where history exists, both teams must match it;
+if no verified history is available, fixtures are shown using source team names without predictions.
 the browser also hides these fixtures when that snapshot expires.
 Its fixtures are limited to the next seven days. Its fixed UTC+1 kickoff convention can differ by up
 to one hour; fixtures can change, and the source is updated daily rather than live. OpenLigaDB also
@@ -135,6 +136,6 @@ at another JSON source, or to pass a `payload` object directly (see `web/src/typ
 coverage. Football-Data.co.uk is not automatically used by the build. Its
 [usage conditions](https://www.football-data.co.uk/data.php) state restrictions for data-training products.
 Direct ESPN imports remain disabled; open-matchday aggregates several upstream sources, including ESPN.
-Its fixture CSV is not used because its kickoff timezone and fixture status are not verified here.
+Its fixture kickoff times and status should be independently checked with the competition.
 
 > 18+. Statistical estimates, not guarantees.

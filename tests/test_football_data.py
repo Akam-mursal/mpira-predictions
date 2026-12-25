@@ -62,11 +62,13 @@ class FootballDataTests(unittest.TestCase):
         with patch.object(sources, "csv_matches") as csv_matches, \
              patch.object(build.openligadb, "history", side_effect=sources.SourceUnavailable("offline")), \
              patch.object(build, "DATA", Path(self.temp.name)), \
-             patch.object(analysis_sources, "load", side_effect=sources.SourceUnavailable("no history")) as load:
+             patch.object(analysis_sources, "load",
+                          side_effect=[sources.SourceUnavailable("no history"), ([], [])]) as load:
             result = build.build_league(entry, {})
         self.assertFalse(result["available"])
         csv_matches.assert_not_called()
-        self.assertIsNone(load.call_args.kwargs["history"])
+        self.assertIsNone(load.call_args_list[0].kwargs["history"])
+        self.assertEqual(load.call_args_list[1].kwargs["history"], [])
 
 
 if __name__ == "__main__":
