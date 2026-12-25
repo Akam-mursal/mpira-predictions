@@ -32,7 +32,7 @@ def _team(name, teams):
     return found[0] if len(found) == 1 else None
 
 
-def load(league_id, archive, data_root, api_fixtures, free_matches, free_status, free_updated, now):
+def openfootball_history(league_id, archive, data_root, now):
     dataset = DATASETS.get(league_id)
     if dataset is None:
         raise sources.SourceUnavailable("No verified OpenFootball mapping for this league")
@@ -76,7 +76,13 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
     for key in conflicts:
         del matches[key]
         print(f"{league_id}: conflicting OpenFootball result excluded", flush=True)
-    history = sorted(matches.values(), key=lambda row: row["date"])
+    return sorted(matches.values(), key=lambda row: row["date"])
+
+
+def load(league_id, archive, data_root, api_fixtures, free_matches, free_status, free_updated, now,
+         history=None):
+    if history is None:
+        history = openfootball_history(league_id, archive, data_root, now)
     teams = {team for row in history for team in (row["home"], row["away"])}
     upcoming = []
 

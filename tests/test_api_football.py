@@ -103,6 +103,7 @@ class BuildIntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             upcoming = [{**match(), "provider": "API-Football via RapidAPI"}]
             with patch.object(build, "DATA", Path(directory)), \
+                 patch.object(build.sources, "csv_matches", side_effect=build.sources.SourceUnavailable("offline")), \
                  patch.object(build.analysis_sources, "load", return_value=(
                      [{"date": date.today()}], upcoming)), \
                  patch.object(build.engine, "League", FakeLeague):

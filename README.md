@@ -5,7 +5,8 @@
 ## English
 
 Football match probabilities, accuracy tracking and head-to-head analysis in English.
-The model uses verified OpenFootball results for explicitly mapped leagues. Available authorized API
+The model uses Football-Data.co.uk CSV results for supported leagues when the downloads succeed and
+contain recent results; otherwise it falls back to verified OpenFootball results for explicitly mapped leagues. Available API
 fixtures are included only when their competition and both teams can be matched unambiguously.
 Leagues without sufficient results or a result from the last 150 days remain unavailable; data older
 than 30 days is flagged as stale. Coverage is partial. Expected goals
@@ -47,7 +48,7 @@ As the cache refreshes every 12 hours, fixtures may be unavailable between refre
 
 | Path | Contents |
 |---|---|
-| `sources.py` | League list and disabled legacy providers |
+| `sources.py` | League list and Football-Data.co.uk CSV results |
 | `analysis_sources.py` | Verified OpenFootball results and conservative API fixture matching |
 | `markets.py`, `engine.py` | Poisson / Dixon-Coles model, markets and backtest |
 | `openfootball.py`, `international_results.py` | Discover and normalize CC0 match archives into static JSON |
@@ -72,10 +73,12 @@ at another JSON source, or to pass a `payload` object directly (see `web/src/typ
 
 [OpenFootball's CC0 football.json archive](https://github.com/openfootball/football.json) and
 [International Results](https://github.com/martj42/international_results) (CC0, historical international
-results from 1872 where published) have partial coverage. Only verified OpenFootball results are used for
-the current model. ESPN and Football-Data.co.uk automated imports are disabled pending explicit permission:
-[ESPN terms](https://disneytermsofuse.com/english/) restrict automated collection and AI use, and
-[Football-Data.co.uk](https://www.football-data.co.uk/data.php) restricts automated and AI training use.
-Existing local caches and records are not deleted, but these providers' data is not used by the model.
+results from 1872 where published) have partial coverage. Football-Data.co.uk historical CSVs are used
+for supported European leagues when available and recent. Review the provider's
+[usage conditions](https://www.football-data.co.uk/data.php) for your application; its data is intended
+for private individuals and its stated restrictions include certain commercial or data-training products.
+ESPN imports remain disabled. Football-Data CSVs are updated at least twice weekly, not live, and its
+downloads are cached for up to 12 hours. Its fixture CSV is not used because its kickoff timezone and
+fixture status are not verified here.
 
 > 18+. Statistical estimates, not guarantees.
