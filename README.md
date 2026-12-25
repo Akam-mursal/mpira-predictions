@@ -49,6 +49,24 @@ Only scheduled fixtures in the explicitly mapped English, Spanish, Italian and G
 are used for analysis, and only if the most recent successful snapshot is at most three hours old.
 As the cache refreshes every 12 hours, fixtures may be unavailable between refreshes.
 
+### Optional SportDB fixture cross-check
+
+SportDB's free plan does not permit publishing raw fixtures or results as a dataset. If configured,
+the build makes one private Premier League request and uses unambiguous team matches to exclude
+open-matchday fixtures with conflicting status or kickoff time. It does not publish SportDB's response,
+scores, fixtures, IDs, or logos. Failed, stale or incomplete responses are ignored; existing sources
+continue to operate. This check covers only the Premier League and is not live monitoring.
+
+Rotate any key exposed in chat, then set the new key as the GitHub Actions secret `SPORTDB_API_KEY`.
+Never put it in browser code or source. Scheduled builds make at most eight requests per day;
+manual builds and other applications count against the provider's quota.
+
+### StatsBomb Open Data
+
+StatsBomb permits non-commercial research and credited public analysis, but not redistribution of
+its raw data. Its open historical coverage is partial: e.g. its English Premier League sample is
+2015/16. It is not used as current results or published as a raw dataset in this site.
+
 ## Structure
 
 | Path | Contents |

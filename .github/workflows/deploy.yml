@@ -45,6 +45,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           FREE_FOOTBALL_RAPIDAPI_KEY: ${{ secrets.FREE_FOOTBALL_RAPIDAPI_KEY }}
+          SPORTDB_API_KEY: ${{ secrets.SPORTDB_API_KEY }}
       - uses: actions/cache/save@v4
         if: always() # hifadhi data iliyopakuliwa hata build ikishindwa
         with:
