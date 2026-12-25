@@ -125,7 +125,7 @@ function H2H({ r }) {
 
 const TABS = { summary: Summary, markets: Markets, form: Form, h2h: H2H };
 
-export default function MatchDetailModal({ leagueId, leagueName, league, match, onClose }) {
+export default function MatchDetailModal({ leagueId, leagueName, league, leagueLoading = false, match, onClose }) {
   const { t, date } = useI18n();
   const ref = useRef(null);
   const body = useRef(null);
@@ -160,7 +160,7 @@ export default function MatchDetailModal({ leagueId, leagueName, league, match, 
           </div>
           <div className="dialog-body" ref={body}>
             {report ? <Body key={`${match.home}${match.away}${match.date}`} r={report} />
-              : <EmptyState icon={<Microscope size={28} />} title={t(loading ? 'loading' : 'error')} />}
+              : <EmptyState icon={<Microscope size={28} />} title={t(loading || leagueLoading ? 'loading' : 'error')} />}
           </div>
         </div>
       )}

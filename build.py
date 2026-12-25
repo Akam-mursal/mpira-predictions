@@ -6,7 +6,7 @@ import sys
 import traceback
 import unicodedata
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import engine
@@ -78,7 +78,9 @@ def empty_league_payload(reason, data_sources=()):
 def build_league(entry, odds, api_fixtures=None):
     league_id, country, name, region, _, code = entry
     data_sources = (["ESPN"] if entry[4] else []) + (["football-data.co.uk"] if code else [])
-    matches, upcoming, colors, logos = sources.load(entry)
+    matches, upcoming, colors, logos, today_events = sources.load(entry)
+    today_events = [{**event, "competition": name, "country": country, "leagueId": league_id, "source": "ESPN"}
+                    for event in today_events]
     upcoming, api_used = api_football.apply_snapshot(league_id, upcoming, api_fixtures or [])
     if api_used:
         data_sources.append("API-Football via RapidAPI (scheduled snapshot)")
@@ -88,10 +90,17 @@ def build_league(entry, odds, api_fixtures=None):
         write(DATA / f"{league_id}.json", empty_league_payload(reason, data_sources))
         print(f"{league_id}: imewekwa tupu, hakuna data mpya", flush=True)
         return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
-                "available": False}
+                "available": False, "_today": today_events}
     league = engine.League(league_id, matches, upcoming)
     backtest = league.backtest()
-    overview = league.overview()
+    try:
+        overview = league.overview()
+    except ValueError as error:
+        if str(error) != "Data haitoshi kutengeneza model":
+            raise
+        write(DATA / f"{league_id}.json", empty_league_payload("Insufficient historical data for predictions.", data_sources))
+        return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
+                "available": False, "_today": today_events}
     teams = overview["teams"]
     codes = team_codes(sorted(set(teams) | {t for r in backtest["rows"] for t in (r["home"], r["away"])}))
     write(DATA / f"{league_id}.json", {
@@ -109,9 +118,22 @@ def build_league(entry, odds, api_fixtures=None):
             reports[f"{row['away']}|{row['date']}"] = league.report(home, row["away"], row["date"])
         write(DATA / league_id / f"{index}.json", reports)
 
+    upcoming_keys = {(str(item["id"]), item["home"], item["away"]) for item in upcoming}
+    past_keys = {(row["home"], row["away"], row["date"]) for row in backtest["rows"]}
+    for event in today_events:
+        day = api_football.parse_time(event["kickoff"]).date().isoformat()
+        pair = (event["home"], event["away"])
+        if event["home"] not in teams or event["away"] not in teams or event["home"] == event["away"]:
+            continue
+        if event["finished"] and (*pair, day) in past_keys:
+            event["analysisDate"] = day
+        elif not event["finished"] and (event["id"], *pair) in upcoming_keys:
+            event["analysisDate"] = ""
+
     print(f"{league_id}: zijazo {len(overview['upcoming'])}, zilizopita {backtest['count']}", flush=True)
     return {"id": league_id, "country": country, "name": name, "region": region,
-            "upcoming": len(overview["upcoming"]), "stats": sorted(backtest["categories"]), "available": True}
+            "upcoming": len(overview["upcoming"]), "stats": sorted(backtest["categories"]), "available": True,
+            "_today": today_events}
 
 
 def build_history():
@@ -143,13 +165,26 @@ def build_history():
     })
 
 
+def today_snapshot(built, api_fixtures, now, provider_status):
+    dar = timezone(timedelta(hours=3))
+    today = now.astimezone(dar).date()
+    events = [event for item in built.values() for event in item.get("_today", [])
+              if (parsed := api_football.parse_time(event["kickoff"])) and parsed.astimezone(dar).date() == today]
+    covered = {api_football.LEAGUES[event["leagueId"]] for event in events
+               if event["leagueId"] in api_football.LEAGUES}
+    events.extend(event for event in api_football.today_events(api_fixtures, today)
+                  if event["competitionId"] not in covered)
+    return {"date": today.isoformat(), "updated": now.isoformat(), "apiFootballStatus": provider_status,
+            "fixtures": sorted(events, key=lambda event: event["kickoff"])}
+
+
 def main():
     wanted = sys.argv[1:]
     entries = [e for e in sources.LEAGUES if not wanted or e[0] in wanted]
     shutil.rmtree(DATA, ignore_errors=True)
     build_history()
     odds = sources.upcoming_odds()
-    api_fixtures = api_football.fetch_today()
+    api_fixtures, provider_status = api_football.fetch_today()
     built = {}
     with ProcessPoolExecutor(4) as pool:
         jobs = {pool.submit(build_league, e, odds, api_fixtures): e[0] for e in entries}
@@ -162,6 +197,9 @@ def main():
     # ligi nyingi zikikosa, ni bora kuacha website ya zamani ilivyo
     if len(built) < len(entries) * 0.7:
         sys.exit(f"Ligi {len(built)} tu kati ya {len(entries)} zimejengwa")
+    write(DATA / "today.json", today_snapshot(built, api_fixtures, datetime.now(timezone.utc), provider_status))
+    for item in built.values():
+        item.pop("_today", None)
     write(DATA / "index.json", {
         "updated": datetime.now(timezone.utc).isoformat(),
         "leagues": [built[e[0]] for e in entries if built.get(e[0])],

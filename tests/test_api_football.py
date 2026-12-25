@@ -22,7 +22,7 @@ def fixture(status="1H", league=39):
 
 
 def match():
-    return {"home": "Arsenal", "away": "Chelsea", "kickoff": "2026-12-25T13:00:00+00:00",
+    return {"id": "test", "home": "Arsenal", "away": "Chelsea", "kickoff": "2026-12-25T13:00:00+00:00",
             "live": False, "status": "Scheduled", "liveScore": None}
 
 
@@ -55,7 +55,7 @@ class FetchTests(unittest.TestCase):
     @patch.dict("os.environ", {}, clear=True)
     @patch("api_football.urllib.request.urlopen")
     def test_missing_key_makes_no_request(self, urlopen):
-        self.assertEqual(api_football.fetch_today(), [])
+        self.assertEqual(api_football.fetch_today(), ([], "not_configured"))
         urlopen.assert_not_called()
 
     @patch.dict("os.environ", {"RAPIDAPI_KEY": "test-key"}, clear=True)
@@ -68,7 +68,7 @@ class FetchTests(unittest.TestCase):
         ]:
             with self.subTest(body=body):
                 urlopen.return_value.__enter__.return_value = io.BytesIO(json.dumps(body).encode())
-                self.assertEqual(len(api_football.fetch_today()), expected)
+                self.assertEqual(len(api_football.fetch_today()[0]), expected)
         request = urlopen.call_args.args[0]
         self.assertEqual(request.get_header("X-rapidapi-key"), "test-key")
         self.assertEqual(request.get_header("X-rapidapi-host"), api_football.HOST)
@@ -78,7 +78,13 @@ class FetchTests(unittest.TestCase):
     @patch("api_football.urllib.request.urlopen", side_effect=urllib.error.HTTPError(
         "https://example.invalid", 429, "Too Many Requests", {}, None))
     def test_quota_error_leaves_existing_source_active(self, _urlopen):
-        self.assertEqual(api_football.fetch_today(), [])
+        self.assertEqual(api_football.fetch_today(), ([], "limited"))
+
+    @patch.dict("os.environ", {"RAPIDAPI_KEY": "test-key"}, clear=True)
+    @patch("api_football.urllib.request.urlopen", side_effect=urllib.error.HTTPError(
+        "https://example.invalid", 403, "Forbidden", {}, None))
+    def test_denied_access_reports_status_without_exposing_credentials(self, _urlopen):
+        self.assertEqual(api_football.fetch_today(), ([], "denied"))
 
 
 class BuildIntegrationTests(unittest.TestCase):
@@ -98,7 +104,7 @@ class BuildIntegrationTests(unittest.TestCase):
             with patch.object(build, "DATA", Path(directory)), \
                  patch.object(build.sources, "load", return_value=(
                      [{"date": date.today()}], [match()], {},
-                     {"Arsenal": "https://a.espncdn.com/i/teamlogos/soccer/500/1.png"})), \
+                     {"Arsenal": "https://a.espncdn.com/i/teamlogos/soccer/500/1.png"}, [])), \
                  patch.object(build.engine, "League", FakeLeague):
                 build.build_league(entry, {}, [fixture()])
             payload = json.loads((Path(directory) / "E0.json").read_text(encoding="utf-8"))

@@ -23,7 +23,7 @@ class TeamLogoTests(unittest.TestCase):
         with patch.object(sources, "espn", return_value=([event], {})), \
              patch.object(sources, "csv_matches", return_value=[]), \
              patch.object(sources, "name_map", return_value={"Home United": "Home"}):
-            _, upcoming, _, logos = sources.load(("E0", "", "", "", "eng.1", "E0"))
+            _, upcoming, _, logos, _ = sources.load(("E0", "", "", "", "eng.1", "E0"))
         self.assertEqual(upcoming[0]["home"], "Home")
         self.assertEqual(logos["Home"], "https://a.espncdn.com/i/teamlogos/soccer/500/1.png")
         self.assertEqual(logos["Away FC"], "https://a.espncdn.com/i/teamlogos/soccer/500/2.png")
@@ -41,7 +41,7 @@ class TeamLogoTests(unittest.TestCase):
                  "home": "Home", "away": "Away", "homeColor": None, "awayColor": None,
                  "off": False, "live": False, "status": "Scheduled", "state": "pre"}
         with patch.object(sources, "espn", return_value=([event], {})):
-            _, upcoming, _, logos = sources.load(("TEST", "", "", "", "league", None))
+            _, upcoming, _, logos, _ = sources.load(("TEST", "", "", "", "league", None))
         self.assertEqual(len(upcoming), 1)
         self.assertEqual(logos, {})
 

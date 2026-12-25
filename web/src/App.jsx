@@ -12,6 +12,7 @@ import MatchDetailModal from './MatchDetailModal.jsx';
 import PaginationBar from './PaginationBar.jsx';
 import SubHeaderNav from './SubHeaderNav.jsx';
 import TopHeader from './TopHeader.jsx';
+import TodayTab from './TodayTab.jsx';
 import { EmptyState, paginate, useFit } from './ui.jsx';
 
 function useStored(key, initial) {
@@ -26,7 +27,7 @@ export default function App() {
   const [theme, setTheme] = useStored('akam.theme', 'dark');
   const [lang, setLang] = useStored('akam.lang', navigator.language.startsWith('sw') ? 'sw' : 'en');
   const [savedLeague, setLeague] = useStored('akam.league', 'E0');
-  const [tab, setTab] = useState('upcoming');
+  const [tab, setTab] = useState('today');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
@@ -92,7 +93,11 @@ export default function App() {
   }
 
   let content;
-  if (empty && tab !== 'upcoming') content = <section className="panel">{empty}</section>;
+  if (tab === 'today') content = <TodayTab onAnalyse={match => {
+    setLeague(match.leagueId);
+    open(match.home, match.away, match.analysisDate);
+  }} />;
+  else if (empty && tab !== 'upcoming') content = <section className="panel">{empty}</section>;
   else if (tab === 'accuracy') content = <AccuracyTab key={entry?.id} league={data} onOpen={open} />;
   else if (tab === 'analyse') {
     content = <AnalyseTab leagueId={entry?.id} league={data} selection={selection} onSelection={setSelection} onOpen={open} />;
@@ -130,7 +135,8 @@ export default function App() {
         <FooterDisclaimer meta={meta} />
       </div>
       <LeaguePicker open={picking} leagues={leagues} value={entry?.id} onSelect={selectLeague} onClose={() => setPicking(false)} />
-      <MatchDetailModal leagueId={entry?.id} leagueName={meta.league} league={data} match={detail} onClose={close} />
+      <MatchDetailModal leagueId={entry?.id} leagueName={meta.league} league={data} leagueLoading={league.loading}
+        match={detail} onClose={close} />
     </I18n.Provider>
   );
 }

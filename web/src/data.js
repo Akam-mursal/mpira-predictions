@@ -14,11 +14,13 @@ const source = config.payload
   ? {
     index: async () => config.payload.index,
     league: async id => config.payload.leagues[id],
+    today: async () => config.payload.today || { fixtures: [] },
     reports: async (id, team) => config.payload.reports?.[id]?.[team] || {},
   }
   : {
     index: () => getJson(`index.json?t=${Date.now()}`),
     league: id => getJson(`${id}.json?t=${Date.now()}`),
+    today: () => getJson(`today.json?t=${Date.now()}`),
     reports: (id, team, version) => getJson(`${id}/${team}.json?v=${encodeURIComponent(version)}`),
   };
 
@@ -44,6 +46,7 @@ function useResource(key, loader, empty) {
 
 export const useIndex = () => useResource('index', source.index, EMPTY_INDEX);
 export const useLeague = id => useResource(id, () => source.league(id), EMPTY_LEAGUE);
+export const useToday = () => useResource('today', source.today, { date: null, updated: null, fixtures: [] });
 
 const cache = new Map();
 
