@@ -8,11 +8,25 @@ export const UIcon = ({ name, size = 18, className = '', ...props }) => (
     style={{ fontSize: size }} aria-hidden="true" focusable="false" {...props} />
 );
 
-export const Emblem = ({ size = 34 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-    <path d="M16 2 28 7v9c0 7-5 12-12 14C9 28 4 23 4 16V7Z" fill="var(--surface-elevated)" stroke="var(--accent)" strokeWidth="1.8" />
-    <path d="M10 22 16 9l6 13M12.6 18h6.8" stroke="var(--accent-bright)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+export const Emblem = () => (
+  <span className="brand-emblem" aria-hidden="true">
+    <svg className="brand-icon brand-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 3h10v5c0 4-2 6-5 6S7 12 7 8V3ZM7 5H3v2c0 2.5 1.5 4 4.5 4M17 5h4v2c0 2.5-1.5 4-4.5 4M12 14v4M8 21h8M9 18h6" />
+      <path d="m12 5 .6 1.2 1.3.2-.9.9.2 1.3-1.2-.6-1.2.6.2-1.3-.9-.9 1.3-.2Z" fill="currentColor" stroke="none" />
+    </svg>
+    <svg className="brand-icon brand-ball" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="m12 8 3.8 2.8-1.4 4.4H9.6l-1.4-4.4L12 8ZM12 3v5M15.8 10.8l4.6-1.5M14.4 15.2 17 19.5M9.6 15.2 7 19.5M8.2 10.8 3.6 9.3" />
+    </svg>
+    <svg className="brand-icon brand-goal" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 19V5h18v14M3 9h18M3 14h18M8 5v14M16 5v14M2 19h20" />
+      <circle cx="12" cy="17" r="3.1" fill="var(--surface-elevated)" />
+      <path d="m12 15.5 1.3 1-.5 1.5h-1.6l-.5-1.5Z" fill="currentColor" stroke="none" />
+    </svg>
+  </span>
 );
 
 export const Shield = p => <UIcon name="shield-check" {...p} />;

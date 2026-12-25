@@ -1,9 +1,9 @@
 import { useI18n } from './i18n.js';
-import { Down, Emblem, Globe, Moon, Sun } from './icons.jsx';
+import { Down, Emblem, Moon, Sun } from './icons.jsx';
 import LeagueFlag from './LeagueFlag.jsx';
 
-export default function TopHeader({ league, onLeague, onLanguage, theme, onTheme }) {
-  const { t, lang } = useI18n();
+export default function TopHeader({ league, onLeague, theme, onTheme }) {
+  const { t } = useI18n();
   return (
     <header className="top">
       <div className="brand">
@@ -16,9 +16,6 @@ export default function TopHeader({ league, onLeague, onLanguage, theme, onTheme
         <Down size={14} />
       </button>
       <div className="actions">
-        <button type="button" className="icon-button" onClick={onLanguage} aria-label={t('language')}>
-          <Globe size={17} /><span>{lang === 'sw' ? 'EN' : 'SW'}</span>
-        </button>
         <button type="button" className="icon-button square" onClick={onTheme} aria-label={t('theme')} title={t('theme')}>
           {theme === 'dark' ? <Sun /> : <Moon />}
         </button>
