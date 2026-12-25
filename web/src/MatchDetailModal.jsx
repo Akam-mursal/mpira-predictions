@@ -75,7 +75,14 @@ function Markets({ r }) {
             </button>
           );
         })}
+        {['reds', 'pens'].filter(id => !r.categories.some(c => c.id === id)).map(id => (
+          <div key={id} className="card market">
+            <span className="label"><MarketIcon id={id} size={15} />{marketName(id)}</span>
+            <small className="muted">{t('eventDataUnavailable')}</small>
+          </div>
+        ))}
       </div>
+      {r.categories.some(c => c.id === 'scoredPens') && <p className="muted">{t('penaltyScoredNote')}</p>}
       <p className="muted">{t('fairNote')}</p>
     </>
   );

@@ -38,6 +38,11 @@ training data; missing or failed providers do not supply fixtures for analysis.
 database is available without restrictions at `data/openligadb/<league-id>.json` under the same
 license, with source, modification and license information. Model predictions are separate works.
 OpenLigaDB does not grant rights to the external club logos in its API, so they are not imported.
+The separate "Penalty scored" market estimates whether a penalty is **scored**, not whether one is
+awarded: missed or saved penalties are not in the goal feed. A match is used for this market only
+when the provider's goal events and score progression are complete and consistent; this does not
+independently verify their accuracy. Penalty-attempt and red-card forecasts remain unavailable unless
+sufficient event data is supplied; missing events are never treated as zero.
 
 The server-side build caches each league centrally and checks the latest and next matchdays at most
 every 12 hours using `getlastchangedate`; a changed or newly tracked matchday triggers a full refresh.

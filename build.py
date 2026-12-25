@@ -92,10 +92,12 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
             write(DATA / "openligadb" / f"{league_id}.json", {
                 "provider": "OpenLigaDB", "source": "https://www.openligadb.de/",
                 "license": "ODbL-1.0", "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
-                "changes": "Finished 2026/27 results normalized and filtered for this league.",
+                "changes": "Finished 2026/27 results and consistency-checked penalty goals normalized and filtered for this league.",
                 "checked": checked,
                 "results": [{"date": row["date"].isoformat(), "home": row["home"], "away": row["away"],
-                             "homeGoals": row["hg"], "awayGoals": row["ag"]} for row in history],
+                             "homeGoals": row["hg"], "awayGoals": row["ag"],
+                             **({"homePenaltyGoals": row["hps"], "awayPenaltyGoals": row["aps"]}
+                                if "hps" in row else {})} for row in history],
             })
         except sources.SourceUnavailable as error:
             print(f"{league_id}: {error}; using OpenFootball", flush=True)

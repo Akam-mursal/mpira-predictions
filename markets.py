@@ -55,7 +55,8 @@ def rows_for(matches, as_of, start, home_key, away_key):
 def fit_extras(matches, as_of, start):
     models = {}
     for name, keys, shrink in (("corners", ("hc", "ac"), 8), ("yellows", ("hy", "ay"), 8),
-                               ("reds", ("hr", "ar"), 30), ("pens", ("hp", "ap"), 30)):
+                               ("reds", ("hr", "ar"), 30), ("pens", ("hp", "ap"), 30),
+                               ("scoredPens", ("hps", "aps"), 30)):
         data = rows_for(matches, as_of, start, *keys)
         if len(data) < 50 or not sum(d[2] + d[3] for d in data):
             continue
@@ -142,7 +143,7 @@ def categories(prediction, models, home, away):
             h, a = rates(models[key], home, away)
             dist = count_distribution(h + a, models[key]["spread"])
             out.append((key, [h + a, h, a], over_under(dist, lines, key), True))
-    for key in ("reds", "pens"):
+    for key in ("reds", "pens", "scoredPens"):
         if key in models:
             p = 1 - math.exp(-sum(rates(models[key], home, away)))
             out.append((key, [], yes_no(p, key), False))
@@ -164,5 +165,5 @@ def actual_values(m):
         "result": "H" if m["hg"] > m["ag"] else "A" if m["ag"] > m["hg"] else "D",
         "goals": m["hg"] + m["ag"], "btts": m["hg"] > 0 and m["ag"] > 0,
         "corners": both("hc", "ac"), "yellows": both("hy", "ay"), "reds": both("hr", "ar"),
-        "pens": both("hp", "ap"), "subs": both("hsub", "asub"),
+        "pens": both("hp", "ap"), "scoredPens": both("hps", "aps"), "subs": both("hsub", "asub"),
     }

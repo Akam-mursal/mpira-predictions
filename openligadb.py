@@ -60,6 +60,30 @@ def _groups(rows, now):
     return sorted({group for _, group in ([max(past)] if past else []) + ([min(future)] if future else [])})
 
 
+def _penalty_goals(row, home_goals, away_goals):
+    goals = row.get("goals")
+    if not isinstance(goals, list) or len(goals) != home_goals + away_goals:
+        return None
+    if any(not isinstance(goal, dict) or type(goal.get("goalID")) is not int
+           or type(goal.get("scoreTeam1")) is not int or type(goal.get("scoreTeam2")) is not int
+           or type(goal.get("isPenalty")) is not bool for goal in goals):
+        return None
+    if len({goal["goalID"] for goal in goals}) != len(goals):
+        return None
+    previous = (0, 0)
+    home_penalties, away_penalties = 0, 0
+    for goal in sorted(goals, key=lambda item: item["scoreTeam1"] + item["scoreTeam2"]):
+        score = (goal["scoreTeam1"], goal["scoreTeam2"])
+        change = (score[0] - previous[0], score[1] - previous[1])
+        if change not in ((1, 0), (0, 1)):
+            return None
+        if goal["isPenalty"]:
+            home_penalties += change[0]
+            away_penalties += change[1]
+        previous = score
+    return (home_penalties, away_penalties) if previous == (home_goals, away_goals) else None
+
+
 def _matches(rows, slug, now):
     if not isinstance(rows, list) or not rows:
         raise ValueError("invalid or empty match list")
@@ -84,6 +108,9 @@ def _matches(rows, slug, now):
         if type(hg) is not int or type(ag) is not int or min(hg, ag) < 0:
             continue
         match = {"date": kickoff.date(), "home": home.strip(), "away": away.strip(), "hg": hg, "ag": ag, "market": None}
+        penalties = _penalty_goals(row, hg, ag)
+        if penalties is not None:
+            match["hps"], match["aps"] = penalties
         key = (match["date"], match["home"], match["away"])
         if key in matches and matches[key] != match:
             raise ValueError("conflicting match results")
