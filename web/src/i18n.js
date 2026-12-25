@@ -7,6 +7,7 @@ const TEXT = {
     updated: 'Updated', latestResult: 'Latest result', source: 'Source', noMeta: 'No data loaded yet',
     sourceNote: 'OpenFootball', sourceUnavailable: 'Free sources have not published recent data for this league yet.',
     staleAnalysis: 'Caution: the model results are over 30 days old; analysis may be outdated.',
+    analysisUnavailable: 'Predictions are unavailable because there are not enough recent results.',
     disclaimer: 'Statistical estimates only, not guaranteed outcomes.',
     age: '18+', risk: 'Please gamble responsibly; you can lose money.', attribution: 'Data',
     league: 'League', chooseLeague: 'Choose a league', searchLeague: 'Search league or country…',
