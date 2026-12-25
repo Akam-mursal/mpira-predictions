@@ -16,8 +16,10 @@ Available API fixtures are included only when their competition and both teams c
 [open-matchday](https://github.com/oladeeayo/open-matchday) supplies upcoming fixtures for mapped
 leagues when its latest build is less than 48 hours old and both teams match the historical data;
 the browser also hides these fixtures when that snapshot expires.
-Only the next seven days are included. Its fixed UTC+1 kickoff convention can differ by up to one hour;
-fixtures can change, and the source is updated daily rather than live.
+Its fixtures are limited to the next seven days. Its fixed UTC+1 kickoff convention can differ by up
+to one hour; fixtures can change, and the source is updated daily rather than live. For the Premier
+League, OpenLigaDB also supplies future fixtures from the requested season; the dashboard shows up to
+30 upcoming matches in kickoff order.
 Leagues without sufficient recent results have no current predictions; published results remain visible
 and data older than 30 days is flagged as stale. Coverage is partial; OpenFootball does not currently
 cover all the requested leagues or seasons. Expected goals
@@ -46,9 +48,12 @@ sufficient event data is supplied; missing events are never treated as zero.
 
 The server-side build caches each league centrally and checks the latest and next matchdays at most
 every 12 hours using `getlastchangedate`; a changed or newly tracked matchday triggers a full refresh.
-Older matchday corrections may not be detected until a tracked matchday changes. Requests use jitter
-and backoff; if the API is unavailable, the build uses a snapshot last checked within 48 hours or
-falls back to OpenFootball. Community data may be incomplete or incorrect and is not live.
+Older matchday corrections may not be detected until a tracked matchday changes. For Premier League
+fixtures the build attempts to refresh the full snapshot every 12 hours; fixtures expire 48 hours
+after it was fetched. The feed does not provide a separate postponement status, so fixture dates and times may
+change and should be checked with the competition. Requests use jitter and backoff; if the API is
+unavailable, the build uses a snapshot last checked within 48 hours or falls back to OpenFootball.
+Community data may be incomplete or incorrect and is not live.
 
 ### Optional API-Football via RapidAPI
 
