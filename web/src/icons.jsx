@@ -3,6 +3,11 @@ const Icon = ({ size = 18, children, ...props }) => (
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...props}>{children}</svg>
 );
 
+export const UIcon = ({ name, size = 18, className = '', ...props }) => (
+  <i className={`uicon fi fi-rr-${name}${className ? ` ${className}` : ''}`}
+    style={{ fontSize: size }} aria-hidden="true" focusable="false" {...props} />
+);
+
 export const Emblem = ({ size = 34 }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
     <path d="M16 2 28 7v9c0 7-5 12-12 14C9 28 4 23 4 16V7Z" fill="var(--surface-elevated)" stroke="var(--accent)" strokeWidth="1.8" />
@@ -10,21 +15,21 @@ export const Emblem = ({ size = 34 }) => (
   </svg>
 );
 
-export const Shield = p => <Icon {...p}><path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6Z" /><path d="m9 12 2 2 4-4" /></Icon>;
-export const Globe = p => <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.2 3 14.800 0 18M12 3c-3 3.200-3 14.800 0 18" /></Icon>;
-export const Sun = p => <Icon {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19" /></Icon>;
-export const Moon = p => <Icon {...p}><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z" /></Icon>;
-export const Calendar = p => <Icon {...p}><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></Icon>;
-export const Chart = p => <Icon {...p}><path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6" /></Icon>;
-export const Microscope = p => <Icon {...p}><path d="m9 3 5 3-4 7-5-3ZM7 13l-1 2M12 9a6 6 0 0 1 1 11M4 20h16M8 17h6" /></Icon>;
-export const Search = p => <Icon {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></Icon>;
-export const Close = p => <Icon {...p}><path d="m6 6 12 12M18 6 6 18" /></Icon>;
-export const Left = p => <Icon {...p}><path d="m15 5-7 7 7 7" /></Icon>;
-export const Right = p => <Icon {...p}><path d="m9 5 7 7-7 7" /></Icon>;
-export const Down = p => <Icon {...p}><path d="m6 9 6 6 6-6" /></Icon>;
-export const Check = p => <Icon {...p}><path d="m5 13 4 4 10-10" /></Icon>;
-export const Clock = p => <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Icon>;
-export const Swap = p => <Icon {...p}><path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7" /></Icon>;
+export const Shield = p => <UIcon name="shield-check" {...p} />;
+export const Globe = p => <UIcon name="globe" {...p} />;
+export const Sun = p => <UIcon name="sun" {...p} />;
+export const Moon = p => <UIcon name="moon" {...p} />;
+export const Calendar = p => <UIcon name="calendar" {...p} />;
+export const Chart = p => <UIcon name="chart-histogram" {...p} />;
+export const Microscope = p => <UIcon name="microscope" {...p} />;
+export const Search = p => <UIcon name="search" {...p} />;
+export const Close = p => <UIcon name="cross-small" {...p} />;
+export const Left = p => <UIcon name="angle-small-left" {...p} />;
+export const Right = p => <UIcon name="angle-small-right" {...p} />;
+export const Down = p => <UIcon name="angle-small-down" {...p} />;
+export const Check = p => <UIcon name="check" {...p} />;
+export const Clock = p => <UIcon name="clock" {...p} />;
+export const Swap = p => <UIcon name="exchange" {...p} />;
 
 const MARKETS = {
   result: <><path d="M8 4h8v6a4 4 0 0 1-8 0ZM8 6H4c0 3 1.500 4.500 4 5M16 6h4c0 3-1.500 4.500-4 5M12 14v4M8 21h8M9 18h6" /></>,

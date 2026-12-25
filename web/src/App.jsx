@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { I18n, translator } from './i18n.js';
-import { Calendar, Chart, Emblem, Search } from './icons.jsx';
-import { toMatches, toRolloverRows, useIndex, useLeague } from './data.js';
+import { Calendar, Chart, Down, Search } from './icons.jsx';
+import { toMatches, useIndex, useLeague } from './data.js';
 import AccuracyTab from './AccuracyTab.jsx';
 import AnalyseTab from './AnalyseTab.jsx';
 import FilterToolbar from './FilterToolbar.jsx';
 import FooterDisclaimer from './FooterDisclaimer.jsx';
+import HistoryTab from './HistoryTab.jsx';
 import LeaguePicker from './LeaguePicker.jsx';
 import LeagueTopScorers from './LeagueTopScorers.jsx';
 import MatchCard from './MatchCard.jsx';
@@ -24,29 +25,10 @@ function useStored(key, initial) {
   return [value, setValue];
 }
 
-function useStoredUser() {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('akam.user') || 'null'); } catch { return null; }
-  });
-  useEffect(() => {
-    try {
-      if (user) localStorage.setItem('akam.user', JSON.stringify(user));
-      else localStorage.removeItem('akam.user');
-    } catch { /* hali ya faragha */ }
-  }, [user]);
-  return [user, setUser];
-}
-
 export default function App() {
   const [theme, setTheme] = useStored('akam.theme', 'dark');
   const [lang, setLang] = useStored('akam.lang', navigator.language.startsWith('sw') ? 'sw' : 'en');
   const [savedLeague, setLeague] = useStored('akam.league', 'E0');
-  const [user, setUser] = useStoredUser();
-  const [booting, setBooting] = useState(true);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [authError, setAuthError] = useState('');
   const [tab, setTab] = useState('upcoming');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -54,6 +36,8 @@ export default function App() {
   const [detail, setDetail] = useState(null);
   const [picking, setPicking] = useState(false);
   const [selection, setSelection] = useState({});
+  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 760px)').matches);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const i18n = useMemo(() => translator(lang), [lang]);
   const { t } = i18n;
 
@@ -69,8 +53,10 @@ export default function App() {
   }, [theme]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => {
-    const timer = setTimeout(() => setBooting(false), 1200);
-    return () => clearTimeout(timer);
+    const media = window.matchMedia('(max-width: 760px)');
+    const update = event => setCompact(event.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
   }, []);
 
   // kitufe cha "back" cha simu kifunge uchambuzi, si kuondoka kwenye website
@@ -85,24 +71,24 @@ export default function App() {
     return () => removeEventListener('popstate', onPop);
   }, []);
 
-  const all = toMatches(data, filter, i18n.dateTime);
-  const rollover = toRolloverRows(data, i18n.marketLabel);
+  const all = toMatches(data, filter === 'modelFair' ? 'all' : filter, i18n.dateTime);
   const wanted = query.trim().toLowerCase();
   const matches = all
     .filter(m => {
       if (filter === 'all') return true;
-      if (filter === 'rollover') return m.today && m.allMarket && m.allMarket.odds >= 1.5;
+      if (filter === 'modelFair') return m.allMarket && m.allMarket.odds >= 1.5;
       return m.market;
     })
     .filter(m => !wanted || [m.homeName, m.awayName, m.homeCode, m.awayCode].some(v => v.toLowerCase().includes(wanted)));
-  const [gridRef, size] = useFit(148);
+  const [gridRef, size] = useFit();
   const { pages, current, visible } = paginate(matches, page, size);
 
   const meta = {
     league: entry ? `${entry.country} · ${entry.name}` : '',
     updatedAt: data.updated ? i18n.dateTime(data.updated) : '',
     latestResult: data.latest ? `${data.latest.home} ${data.latest.score} ${data.latest.away} (${i18n.date(data.latest.date)})` : '',
-    sourceNote: data.unavailableReason ? t('sourceUnavailable') : t('sourceNote'),
+    sourceNote: data.unavailableReason ? t('sourceUnavailable') : data.dataSources?.length
+      ? data.dataSources.join(' · ') : t('sourceNote'),
     disclaimer: t('disclaimer'),
   };
 
@@ -118,7 +104,8 @@ export default function App() {
   }
 
   let content;
-  if (empty && tab !== 'upcoming') content = <section className="panel">{empty}</section>;
+  if (tab === 'history') content = <HistoryTab key="history" />;
+  else if (empty && tab !== 'upcoming') content = <section className="panel">{empty}</section>;
   else if (tab === 'accuracy') content = <AccuracyTab key={entry?.id} league={data} onOpen={open} />;
   else if (tab === 'analyse') {
     content = <AnalyseTab leagueId={entry?.id} league={data} selection={selection} onSelection={setSelection} onOpen={open} />;
@@ -127,62 +114,6 @@ export default function App() {
   }
 
   const selectLeague = id => { setLeague(id); setPage(0); setQuery(''); setSelection({}); setPicking(false); };
-  const signUp = event => {
-    event.preventDefault();
-    const trimmed = name.trim();
-    if (trimmed.length < 2) return setAuthError(t('signupNameError'));
-    if (!/.+@.+\..+/.test(email.trim())) return setAuthError(t('signupEmailError'));
-    if (password.length < 6) return setAuthError(t('signupPasswordError'));
-    setAuthError('');
-    setUser({ name: trimmed, email: email.trim().toLowerCase(), joinedAt: new Date().toISOString() });
-  };
-
-  if (!user) {
-    return (
-      <I18n.Provider value={i18n}>
-        <div className="entry-screen">
-          <div className="entry-card">
-            <div className="entry-brand">
-              <Emblem size={42} />
-              <h1>Akam <span>Stats</span></h1>
-              <p>{t('entrySubtitle')}</p>
-            </div>
-            {booting ? (
-              <div className="entry-boot">
-                <span className="entry-spinner" />
-                <b>{t('entryBooting')}</b>
-                <button type="button" className="icon-button" onClick={() => location.reload()}>{t('reloadPage')}</button>
-              </div>
-            ) : (
-              <form className="entry-form" onSubmit={signUp}>
-                <label>
-                  <span>{t('signupName')}</span>
-                  <input value={name} onChange={e => setName(e.target.value)} autoComplete="name" />
-                </label>
-                <label>
-                  <span>{t('signupEmail')}</span>
-                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
-                </label>
-                <label>
-                  <span>{t('signupPassword')}</span>
-                  <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" />
-                </label>
-                {authError && <p className="entry-error">{authError}</p>}
-                <button type="submit" className="primary">{t('signupButton')}</button>
-                <div className="entry-actions">
-                  <button type="button" className="icon-button" onClick={() => location.reload()}>{t('reloadPage')}</button>
-                  <button type="button" className="icon-button" onClick={() => setLang(lang === 'sw' ? 'en' : 'sw')}>
-                    {lang === 'sw' ? 'English' : 'Kiswahili'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      </I18n.Provider>
-    );
-  }
-
   return (
     <I18n.Provider value={i18n}>
       <div className="app">
@@ -195,16 +126,30 @@ export default function App() {
             <section className="panel">
               <FilterToolbar query={query} onQuery={v => { setQuery(v); setPage(0); }} filter={filter}
                 onFilter={v => { setFilter(v); setPage(0); }} matches={matches} accuracy={data.backtest.accuracy}
-                rollover={rollover.summary} />
-              <RolloverTracker rows={rollover.rows} summary={rollover.summary} onOpen={open} />
-              <LeagueTopScorers scorers={data.topScorers} />
-              <div ref={gridRef} className="fit matches">
-                {empty || (!matches.length && (all.length
-                  ? <EmptyState icon={<Search size={28} />} title={t('emptySearch')} hint={t('emptySearchHint')} />
-                  : <EmptyState icon={<Calendar size={28} />} title={t('emptyMatches')} hint={t('emptyMatchesHint')} />))}
-                {!empty && visible.map(m => <MatchCard key={m.id} match={{ ...m, page: current + 1 }} onOpen={() => open(m.homeName, m.awayName, '')} />)}
+                loading={busy} />
+              <div className="dashboard-layout">
+                <aside className="insights-sidebar">
+                  <button type="button" className="sidebar-toggle" aria-expanded={!compact || sidebarOpen}
+                    aria-controls="insights-sidebar-content" onClick={() => setSidebarOpen(value => !value)}>
+                    {t('insights')}
+                    <Down size={16} />
+                  </button>
+                  <div id="insights-sidebar-content" className="sidebar-content" hidden={compact && !sidebarOpen}>
+                    <RolloverTracker />
+                    <LeagueTopScorers scorers={data.topScorers} />
+                  </div>
+                </aside>
+                <section className="match-feed">
+                  <div ref={gridRef} className="fit matches">
+                    {empty || (!matches.length && (all.length
+                      ? <EmptyState icon={<Search size={28} />} title={t('emptySearch')} hint={t('emptySearchHint')} />
+                      : <EmptyState icon={<Calendar size={28} />} title={t('emptyMatches')} hint={t('emptyMatchesHint')} />))}
+                    {!empty && visible.map(m => <MatchCard key={m.id} match={{ ...m, page: current + 1 }}
+                      country={entry?.country} onOpen={() => open(m.homeName, m.awayName, '')} />)}
+                  </div>
+                  <PaginationBar page={current} pages={pages} onPage={setPage} />
+                </section>
               </div>
-              <PaginationBar page={current} pages={pages} onPage={setPage} />
             </section>
           ) : content}
         </main>

@@ -101,7 +101,7 @@ export function toMatches(league, filter, formatKickoff) {
     .map(m => {
       const home = teamInfo(league, m.home);
       const away = teamInfo(league, m.away);
-      const pick = m.picks[filter] || (filter === 'rollover' ? m.picks.all : null);
+      const pick = m.picks[filter] || null;
       const fallback = m.picks.all;
       return {
         id: m.id,
@@ -133,53 +133,4 @@ export function toRecords(league, marketLabel) {
     outcome: row.best.hit == null ? 'pending' : row.best.hit ? 'hit' : 'miss',
     home: row.home, away: row.away, date: row.date,
   }));
-}
-
-export function toRolloverRows(league, marketLabel) {
-  const upcoming = league.upcoming
-    .filter(m => isSameLocalDay(m.kickoff))
-    .map(m => ({ ...m, pick: m.picks?.all }))
-    .filter(m => m.pick?.p && 1 / m.pick.p >= 1.5)
-    .map(m => ({
-      id: `u-${m.id}`,
-      fixture: `${m.home} vs ${m.away}`,
-      market: marketLabel(m.pick.id, m.pick.label),
-      odds: 1 / m.pick.p,
-      confidence: m.pick.p,
-      status: m.live ? 'live' : 'pending',
-      result: null,
-      kickoff: m.kickoff,
-      date: '',
-      home: m.home,
-      away: m.away,
-    }));
-
-  const today = new Date();
-  const past = league.backtest.rows
-    .filter(row => {
-      const day = new Date(`${row.date}T12:00:00`);
-      return day.getFullYear() === today.getFullYear() && day.getMonth() === today.getMonth() && day.getDate() === today.getDate();
-    })
-    .filter(row => row.best?.p && 1 / row.best.p >= 1.5)
-    .map(row => ({
-      id: `p-${row.date}-${row.home}-${row.away}`,
-      fixture: `${row.home} ${row.score} ${row.away}`,
-      market: marketLabel(row.best.id, row.best.label),
-      odds: 1 / row.best.p,
-      confidence: row.best.p,
-      status: row.best.hit ? 'win' : 'loss',
-      result: row.score,
-      kickoff: '',
-      date: row.date,
-      home: row.home,
-      away: row.away,
-    }));
-
-  const rows = [...upcoming, ...past].sort((a, b) => {
-    const order = { live: 0, pending: 1, win: 2, loss: 3 };
-    if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
-    return String(a.kickoff || a.date).localeCompare(String(b.kickoff || b.date));
-  });
-  const summary = rows.reduce((acc, row) => ({ ...acc, [row.status]: acc[row.status] + 1 }), { live: 0, pending: 0, win: 0, loss: 0 });
-  return { rows, summary: { ...summary, total: rows.length } };
 }

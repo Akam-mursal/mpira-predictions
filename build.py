@@ -10,6 +10,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 import engine
+import international_results
+import openfootball
 import sources
 
 DATA = Path(__file__).parent / "dist" / "data"
@@ -48,13 +50,14 @@ def team_codes(names):
     return codes
 
 
-def empty_league_payload(reason):
+def empty_league_payload(reason, data_sources=()):
     return {
         "upcoming": [],
         "teams": [],
         "topScorers": [],
         "latest": None,
         "updated": datetime.now(timezone.utc).isoformat(),
+        "dataSources": list(data_sources),
         "codes": {},
         "colors": {},
         "backtest": {
@@ -72,11 +75,12 @@ def empty_league_payload(reason):
 
 def build_league(entry, odds):
     league_id, country, name, region, _, code = entry
+    data_sources = (["ESPN"] if entry[4] else []) + (["football-data.co.uk"] if code else [])
     matches, upcoming, colors = sources.load(entry)
     # ligi ambayo chanzo hakina matokeo mapya wala ratiba haionyeshwi
     if not upcoming and (not matches or (date.today() - matches[-1]["date"]).days > STALE_DAYS):
         reason = "No recent free-source data for this league yet."
-        write(DATA / f"{league_id}.json", empty_league_payload(reason))
+        write(DATA / f"{league_id}.json", empty_league_payload(reason, data_sources))
         print(f"{league_id}: imewekwa tupu, hakuna data mpya", flush=True)
         return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
                 "available": False}
@@ -85,7 +89,9 @@ def build_league(entry, odds):
     overview = league.overview()
     teams = overview["teams"]
     codes = team_codes(sorted(set(teams) | {t for r in backtest["rows"] for t in (r["home"], r["away"])}))
-    write(DATA / f"{league_id}.json", {**overview, "codes": codes, "colors": colors, "backtest": backtest})
+    write(DATA / f"{league_id}.json", {
+        **overview, "codes": codes, "colors": colors, "backtest": backtest, "dataSources": data_sources,
+    })
 
     # faili moja kwa kila timu ya nyumbani: mechi zote inazoweza kucheza + zilizochezwa
     past = {}
@@ -103,10 +109,40 @@ def build_league(entry, odds):
             "upcoming": len(overview["upcoming"]), "stats": sorted(backtest["categories"]), "available": True}
 
 
+def build_history():
+    history = DATA / "history"
+    history_datasets, history_providers = [], []
+    providers = (
+        ("OpenFootball", openfootball.sync_archive,
+         history / "openfootball", sources.CACHE.parent / "openfootball"),
+        ("International Football Results", international_results.sync_archive,
+         history / "international_results", sources.CACHE.parent / "international_results"),
+    )
+    for name, sync, output, cache in providers:
+        try:
+            archive = sync(output, cache)
+            history_datasets.extend(archive["datasets"])
+            history_providers.append({
+                "name": archive["provider"],
+                "license": archive["license"],
+                "source": archive["source"],
+                "updated": archive["updated"],
+            })
+        except Exception as error:
+            print(f"{name} archive update failed: {error}", flush=True)
+    write(history / "index.json", {
+        "updated": datetime.now(timezone.utc).isoformat(),
+        "coverage": "Partial provider-published historical results and fixtures; availability varies by competition and year.",
+        "providers": history_providers,
+        "datasets": sorted(history_datasets, key=lambda item: (item["season"], item["competition"]), reverse=True),
+    })
+
+
 def main():
     wanted = sys.argv[1:]
     entries = [e for e in sources.LEAGUES if not wanted or e[0] in wanted]
     shutil.rmtree(DATA, ignore_errors=True)
+    build_history()
     odds = sources.upcoming_odds()
     built = {}
     with ProcessPoolExecutor(4) as pool:

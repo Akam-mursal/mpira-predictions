@@ -1,22 +1,31 @@
 import { useLayoutEffect, useState } from 'react';
 import { pct } from './i18n.js';
 
-/** Idadi ya vitu vinavyotosha kwenye grid bila scroll. Weka `ref` kwenye grid. */
-export function useFit(itemHeight, gap = 10) {
+/** Idadi ya kadi zinazoingia kwenye grid kulingana na vipimo vya CSS. */
+export function useFit() {
   const [element, setElement] = useState(null);
   const [size, setSize] = useState(1);
   useLayoutEffect(() => {
     if (!element) return undefined;
     const measure = () => {
-      const columns = getComputedStyle(element).gridTemplateColumns.split(' ').length;
+      const style = getComputedStyle(element);
+      const columns = style.gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length;
+      const itemHeight = parseFloat(style.gridAutoRows);
+      const gap = parseFloat(style.rowGap) || 0;
+      if (!columns || !Number.isFinite(itemHeight) || itemHeight <= 0) return;
       const rows = Math.max(1, Math.floor((element.clientHeight + gap) / (itemHeight + gap)));
-      setSize(columns * rows);
+      const nextSize = columns * rows;
+      setSize(current => current === nextSize ? current : nextSize);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => observer.disconnect();
-  }, [element, itemHeight, gap]);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [element]);
   return [setElement, size];
 }
 
