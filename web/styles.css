@@ -141,19 +141,11 @@ main, .panel { flex: 1; min-height: 0; min-width: 0; display: flex; flex-directi
 .rollover-unavailable { display: flex; flex-direction: column; gap: 6px; }
 .rollover-unavailable p { color: var(--muted); }
 .dialog.rollover-dialog { width: min(760px, calc(100% - 16px)); height: auto; max-height: min(360px, calc(100% - 24px)); }
-.dashboard-layout { flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(180px, 220px) minmax(0, 1fr); gap: 8px; }
-.insights-sidebar { min-width: 0; display: flex; flex-direction: column; }
-.sidebar-toggle { display: none; }
-.sidebar-content { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .match-feed { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .match-feed .matches { flex: 1; }
 .match-feed .pagination { flex: none; }
-.sidebar-content .rollover-toggle, .sidebar-content .league-scorers-toggle { width: 100%; }
-.sidebar-content .rollover-toggle { align-items: flex-start; }
 .kpi-strip .skeleton { display: block; width: 52%; height: 13px; margin: 2px auto; border-radius: 4px; background: linear-gradient(90deg, var(--surface-elevated), var(--border), var(--surface-elevated)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
-.sidebar-toggle { align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--accent-soft); font-weight: 700; text-align: left; }
-.sidebar-toggle[aria-expanded="true"] .uicon { transform: rotate(180deg); }
 [hidden] { display: none !important; }
 
 /* ---------- grid na kadi ---------- */
@@ -397,13 +389,6 @@ select { flex: 1; width: 100%; min-width: 0; height: 36px; padding: 0 8px; borde
   .stat-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .market-grid { grid-template-columns: minmax(0, 1fr); }
   .versus { font-size: 13px; }
-}
-@media (max-width: 760px) {
-  .dashboard-layout { display: flex; flex-direction: column; gap: 6px; }
-  .insights-sidebar { flex: none; }
-  .sidebar-toggle { display: flex; }
-  .sidebar-content { flex-direction: row; }
-  .sidebar-content > * { flex: 1; }
 }
 @media (max-width: 380px) {
   .brand h1 { display: none; }
