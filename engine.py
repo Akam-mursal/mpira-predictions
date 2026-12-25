@@ -82,7 +82,7 @@ def best_of(categories, ids=None):
     """Option bora kati ya vipengele `ids`; bila ids, vipengele vyote vyenye thamani."""
     if ids is None:
         # red card na penalti karibu kila mara ni "Hapana", kwa hiyo hazina thamani kama chaguo kuu
-        ids = [c["id"] for c in categories if c["id"] not in ("reds", "pens")]
+        ids = [c["id"] for c in categories if c["id"] not in ("reds", "pens", "scoredPens")]
     found = [c for c in categories if c["id"] in ids]
     eligible = [c for c in found if c["pick"]["p"] <= markets.MAX_PICK] or found
     if not eligible:

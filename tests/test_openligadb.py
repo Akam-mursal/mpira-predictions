@@ -7,6 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import openligadb
+import markets
+import engine
 import sources
 
 NOW = datetime(2026, 12, 25, 12, tzinfo=timezone.utc)
@@ -74,6 +76,41 @@ class OpenLigaTests(unittest.TestCase):
         conflict["matchResults"][1]["pointsTeam1"] = 3
         with self.assertRaisesRegex(ValueError, "conflicting"):
             openligadb._matches(self.rows + [conflict], "pl", NOW)
+
+    def test_scored_penalties_require_complete_consistent_goal_events(self):
+        events = [
+            {"goalID": 1, "scoreTeam1": 1, "scoreTeam2": 0, "isPenalty": True},
+            {"goalID": 2, "scoreTeam1": 1, "scoreTeam2": 1, "isPenalty": False},
+            {"goalID": 3, "scoreTeam1": 2, "scoreTeam2": 1, "isPenalty": False},
+        ]
+        self.assertEqual(openligadb._penalty_goals({"goals": events[::-1]}, 2, 1), (1, 0))
+        self.assertEqual(openligadb._penalty_goals({"goals": []}, 0, 0), (0, 0))
+        self.assertIsNone(openligadb._penalty_goals({}, 0, 0))
+        self.assertIsNone(openligadb._penalty_goals({"goals": events[:-1]}, 2, 1))
+        self.assertIsNone(openligadb._penalty_goals({"goals": [events[0], events[0], events[2]]}, 2, 1))
+        self.assertIsNone(openligadb._penalty_goals({"goals": [{**events[0], "isPenalty": None}]}, 1, 0))
+        invalid = [{**event} for event in events]
+        invalid[1]["scoreTeam1"] = 2
+        self.assertIsNone(openligadb._penalty_goals({"goals": invalid}, 2, 1))
+
+    def test_penalty_model_uses_scored_events_only_and_does_not_invent_red_cards(self):
+        played = [{"date": NOW.date() - timedelta(days=day + 1), "home": "Home", "away": "Away",
+                   "hg": 1, "ag": 0, "hps": 1 if day % 8 == 0 else 0, "aps": 0}
+                  for day in range(60)]
+        models = markets.fit_extras(played, NOW.date(), NOW.date() - timedelta(days=365))
+        self.assertIn("scoredPens", models)
+        self.assertNotIn("pens", models)
+        self.assertNotIn("reds", models)
+        self.assertEqual(markets.actual_values(played[0])["scoredPens"], 1)
+        legacy = markets.actual_values({"hg": 0, "ag": 0, "hp": 1, "ap": 0})
+        self.assertEqual(legacy["pens"], 1)
+        self.assertIsNone(legacy["scoredPens"])
+        for match in played:
+            match["hp"], match["ap"] = 1, 0
+        self.assertIn("pens", markets.fit_extras(played, NOW.date(), NOW.date() - timedelta(days=365)))
+        categories = [{"id": "scoredPens", "history": None, "pick": {"p": 0.9}},
+                      {"id": "result", "history": None, "pick": {"p": 0.6}, "hit": None}]
+        self.assertEqual(engine.best_of(categories)["id"], "result")
 
     def test_derived_results_include_license_and_use_openligadb_for_predictions(self):
         import build

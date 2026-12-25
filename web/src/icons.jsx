@@ -57,7 +57,7 @@ const MARKETS = {
   subs: <><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4" /></>,
 };
 
-export const MarketIcon = ({ id, ...props }) => <Icon {...props}>{MARKETS[id] || MARKETS.result}</Icon>;
+export const MarketIcon = ({ id, ...props }) => <Icon {...props}>{MARKETS[id === 'scoredPens' ? 'pens' : id] || MARKETS.result}</Icon>;
 
 export const Stars = ({ p }) => {
   const n = p >= 0.75 ? 5 : p >= 0.68 ? 4 : p >= 0.6 ? 3 : p >= 0.52 ? 2 : 1;
