@@ -13,3 +13,13 @@ test('expired source snapshots do not appear in upcoming matches', () => {
     codes: {}, colors: {}, logos: {} };
   assert.deepEqual(toMatches(league, 'all', value => value).map(row => row.id), ['2']);
 });
+
+test('fixture without sufficient model data remains visible without an analysis link', () => {
+  const future = new Date(Date.now() + 3600000).toISOString();
+  const league = { upcoming: [{ id: '1', kickoff: future, home: 'Home', away: 'Away',
+    picks: {}, probs: [null, null, null], analysisAvailable: false }], codes: {}, colors: {}, logos: {} };
+  const [fixture] = toMatches(league, 'all', value => value);
+  assert.equal(fixture.analysisAvailable, false);
+  assert.equal(fixture.market, null);
+  assert.equal(fixture.probs.home, null);
+});

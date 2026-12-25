@@ -92,18 +92,55 @@ class AnalysisSourcesTests(unittest.TestCase):
                     operation(*args)
             fetch.assert_not_called()
 
-    def test_stale_history_never_generates_analysis_even_with_upcoming(self):
+    def test_stale_history_keeps_results_without_creating_analysis(self):
         entry = ("E0", "England", "Premier League", "europe", "eng.1", "E0")
-        old = [{"date": date.today() - timedelta(days=151)}]
-        upcoming = [{"provider": "API-Football via RapidAPI"}]
+        old = [{"date": date.today() - timedelta(days=151), "home": "Home", "away": "Away",
+                "hg": 2, "ag": 1, "market": None}]
+        upcoming = [{"provider": "API-Football via RapidAPI", "home": "Home", "away": "Away",
+                     "kickoff": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()}]
         with patch.object(build, "DATA", self.root), \
              patch.object(sources, "csv_matches", side_effect=sources.SourceUnavailable("offline")), \
              patch.object(build.analysis_sources, "load", return_value=(old, upcoming)):
             result = build.build_league(entry, {}, [])
-        self.assertFalse(result["available"])
+        self.assertTrue(result["available"])
         payload = json.loads((self.root / "E0.json").read_text(encoding="utf-8"))
-        self.assertEqual(payload["upcoming"], [])
+        self.assertEqual(payload["results"][0]["score"], "2-1")
+        self.assertFalse(payload["upcoming"][0]["analysisAvailable"])
         self.assertEqual(payload["teams"], [])
+
+    def test_history_and_fixtures_are_limited_to_requested_season(self):
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        data["matches"].append({"date": "2025-12-20", "home": "Home FC", "away": "Away FC",
+                                "score": [3, 0], "status": "finished"})
+        self.path.write_text(json.dumps(data), encoding="utf-8")
+        previous = self.root / "history" / "openfootball" / "2025-26" / "en.1.json"
+        previous.parent.mkdir(parents=True)
+        previous.write_text(json.dumps(data), encoding="utf-8")
+        self.index.append({"id": "2025-26/en.1", "verified": True})
+        history, _ = self.load()
+        self.assertEqual(len(history), 2)
+        self.assertTrue(analysis_sources.season_date("E0", date(2027, 6, 30)))
+        self.assertFalse(analysis_sources.season_date("E0", date(2027, 7, 1)))
+        self.assertTrue(analysis_sources.season_date("BRA", date(2027, 12, 31)))
+        self.assertFalse(analysis_sources.season_date("BRA", date(2028, 1, 1)))
+
+    def test_out_of_season_upcoming_fixture_is_excluded(self):
+        fixture = {"fixture": {"id": 8, "date": "2027-07-01T12:00:00+00:00",
+                               "status": {"short": "NS"}},
+                   "league": {"id": 39}, "teams": {"home": {"name": "Home"}, "away": {"name": "Away"}}}
+        self.assertEqual(self.load(api=[fixture])[1], [])
+
+    def test_build_keeps_all_results_when_model_has_insufficient_history(self):
+        entry = ("E0", "England", "Premier League", "europe", "eng.1", "E0")
+        games = [{"date": date(2026, 12, day), "home": "Home", "away": "Away",
+                  "hg": 1, "ag": 0, "market": None} for day in range(1, 26)]
+        with patch.object(build, "DATA", self.root), \
+             patch.object(build.analysis_sources, "load", return_value=(games, [])):
+            build.build_league(entry, {}, [])
+        payload = json.loads((self.root / "E0.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(payload["results"]), 25)
+        self.assertEqual(payload["backtest"]["count"], 0)
+        self.assertFalse(payload["analysisAvailable"])
 
 
 if __name__ == "__main__":

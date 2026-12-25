@@ -38,6 +38,7 @@ export const EMPTY_INDEX = { updated: null, leagues: [] };
 
 export const EMPTY_LEAGUE = {
   upcoming: [],
+  results: [],
   teams: [],
   topScorers: [],
   codes: {},

@@ -57,14 +57,15 @@ class FootballDataTests(unittest.TestCase):
         self.assertEqual(used, history)
         self.assertEqual((upcoming[0]["home"], upcoming[0]["away"]), ("Home FC", "Away FC"))
 
-    def test_unavailable_csv_falls_back_to_openfootball(self):
+    def test_build_does_not_download_football_data_for_model_training(self):
         entry = ("E0", "England", "Premier League", "europe", "eng.1", "E0")
-        with patch.object(sources, "csv_matches", side_effect=sources.SourceUnavailable("offline")), \
+        with patch.object(sources, "csv_matches") as csv_matches, \
              patch.object(build, "DATA", Path(self.temp.name)), \
              patch.object(analysis_sources, "load", side_effect=sources.SourceUnavailable("no history")) as load:
             result = build.build_league(entry, {})
         self.assertFalse(result["available"])
-        self.assertIsNone(load.call_args.kwargs["history"])
+        csv_matches.assert_not_called()
+        self.assertNotIn("history", load.call_args.kwargs)
 
 
 if __name__ == "__main__":

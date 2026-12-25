@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 import markets
 
 MAX_GOALS = 10
-CALENDAR_YEAR = {"BRA", "BRA2", "ARG", "USA", "COL", "CHI", "PER", "ECU", "CHN", "NOR", "SWE"}
+CALENDAR_YEAR = {"BRA", "BRA2", "ARG", "USA", "COL", "CHI", "PER", "ECU", "CHN", "NOR", "SWE", "FIN", "IRL"}
 BACKTEST_LIMIT = 250
 UPCOMING_LIMIT = 30
 
@@ -16,8 +16,7 @@ def years_before(day, years):
 
 
 def season_start(league_id, today):
-    month = 1 if league_id in CALENDAR_YEAR else 7
-    return date(today.year if today.month >= month else today.year - 1, month, 1)
+    return date(2026, 1 if league_id in CALENDAR_YEAR else 7, 1)
 
 
 def result_of(hg, ag):
