@@ -41,6 +41,30 @@ class ParseMatchesTests(unittest.TestCase):
 
 
 class SyncArchiveTests(unittest.TestCase):
+    def test_selected_seasons_exclude_other_files_and_out_of_season_rows(self):
+        tree = {"truncated": False, "tree": [
+            {"type": "blob", "path": "2025-26/en.1.json", "sha": "old"},
+            {"type": "blob", "path": "2026-27/en.1.json", "sha": "new"},
+        ]}
+        dataset = {"matches": [
+            {"date": "2026-06-30", "team1": "Home", "team2": "Away", "score": {"ft": [1, 0]}},
+            {"date": "2026-07-01", "team1": "Home", "team2": "Away", "score": {"ft": [2, 0]}},
+            {"date": "2027-07-01", "team1": "Home", "team2": "Away", "score": {"ft": [3, 0]}},
+        ]}
+        with tempfile.TemporaryDirectory() as temp:
+            output, cache = Path(temp) / "public", Path(temp) / "cache"
+            def request(url):
+                if url == openfootball.TREE_URL:
+                    return json.dumps(tree).encode()
+                self.assertTrue(url.endswith("2026-27/en.1.json"))
+                return json.dumps(dataset).encode()
+            with patch.object(openfootball, "_request", side_effect=request):
+                index = openfootball.sync_archive(output, cache, seasons={"2026-27"})
+            self.assertEqual(len(index["datasets"]), 1)
+            self.assertFalse((output / "2025-26").exists())
+            saved = json.loads((output / "2026-27" / "en.1.json").read_text(encoding="utf-8"))
+            self.assertEqual([row["date"] for row in saved["matches"]], ["2026-07-01"])
+
     def test_discovers_seasons_and_writes_attributed_static_files(self):
         path = "2025-26/en.1.json"
         tree = {"truncated": False, "tree": [{"type": "blob", "path": path, "sha": "abc123"}]}

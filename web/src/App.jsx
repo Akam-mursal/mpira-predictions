@@ -108,6 +108,7 @@ export default function App() {
           onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
         <SubHeaderNav tab={tab} onTab={setTab} meta={meta} />
         {meta.stale && <small className="source-warning" role="status">{t('staleAnalysis')}</small>}
+        {data.analysisAvailable === false && <small className="source-warning" role="status">{t('analysisUnavailable')}</small>}
         <main>
           {tab === 'upcoming' ? (
             <section className="panel">

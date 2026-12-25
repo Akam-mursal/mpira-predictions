@@ -5,16 +5,20 @@
 ## English
 
 Football match probabilities, accuracy tracking and head-to-head analysis in English.
-The model uses Football-Data.co.uk CSV results for supported leagues when the downloads succeed and
-contain recent results; otherwise it falls back to verified OpenFootball results for explicitly mapped leagues. Available API
-fixtures are included only when their competition and both teams can be matched unambiguously.
+The model uses verified OpenFootball results for explicitly mapped leagues. Football-Data.co.uk is
+not automatically downloaded or used for model training because its stated usage conditions restrict
+data-training products. Results are restricted to the 2026/27 season (1 July 2026 to 30 June 2027),
+or the 2026 and 2027 calendar seasons for calendar-year leagues. The Results view includes published
+scores even when there is insufficient data for a prediction; accuracy only counts actual backtests.
+Available API fixtures are included only when their competition and both teams can be matched unambiguously.
 [open-matchday](https://github.com/oladeeayo/open-matchday) supplies upcoming fixtures for mapped
 leagues when its latest build is less than 48 hours old and both teams match the historical data;
 the browser also hides these fixtures when that snapshot expires.
 Only the next seven days are included. Its fixed UTC+1 kickoff convention can differ by up to one hour;
 fixtures can change, and the source is updated daily rather than live.
-Leagues without sufficient results or a result from the last 150 days remain unavailable; data older
-than 30 days is flagged as stale. Coverage is partial. Expected goals
+Leagues without sufficient recent results have no current predictions; published results remain visible
+and data older than 30 days is flagged as stale. Coverage is partial; OpenFootball does not currently
+cover all the requested leagues or seasons. Expected goals
 shown by the model are estimates from historical scores, not observed shot-based xG.
 
 GitHub Actions runs `build.py` every 3 hours and publishes the result to GitHub Pages.
@@ -71,11 +75,11 @@ its raw data. Its open historical coverage is partial: e.g. its English Premier 
 
 | Path | Contents |
 |---|---|
-| `sources.py` | League list and Football-Data.co.uk CSV results |
+| `sources.py` | League list and legacy Football-Data.co.uk CSV parser (not used by the build) |
 | `analysis_sources.py` | Verified OpenFootball results and conservative API fixture matching |
 | `open_matchday.py` | Commit-pinned, freshness-checked open-matchday fixtures |
 | `markets.py`, `engine.py` | Poisson / Dixon-Coles model, markets and backtest |
-| `openfootball.py`, `international_results.py` | Discover and normalize CC0 match archives into static JSON |
+| `openfootball.py`, `international_results.py` | Discover and normalize CC0 match archives; the build publishes only selected OpenFootball seasons |
 | `build.py` | Writes league data and the historical archive index to `dist/data` |
 | `web/` | React dashboard (Vite), built into `dist` |
 
@@ -95,15 +99,10 @@ at another JSON source, or to pass a `payload` object directly (see `web/src/typ
 
 ## Data
 
-[OpenFootball's CC0 football.json archive](https://github.com/openfootball/football.json) and
-[International Results](https://github.com/martj42/international_results) (CC0, historical international
-results from 1872 where published) have partial coverage. Football-Data.co.uk historical CSVs are used
-for supported European leagues when available and recent. Review the provider's
-[usage conditions](https://www.football-data.co.uk/data.php) for your application; its data is intended
-for private individuals and its stated restrictions include certain commercial or data-training products.
+[OpenFootball's CC0 football.json archive](https://github.com/openfootball/football.json) has partial
+coverage. Football-Data.co.uk is not automatically used by the build. Its
+[usage conditions](https://www.football-data.co.uk/data.php) state restrictions for data-training products.
 Direct ESPN imports remain disabled; open-matchday aggregates several upstream sources, including ESPN.
-Football-Data CSVs are updated at least twice weekly, not live, and its
-downloads are cached for up to 12 hours. Its fixture CSV is not used because its kickoff timezone and
-fixture status are not verified here.
+Its fixture CSV is not used because its kickoff timezone and fixture status are not verified here.
 
 > 18+. Statistical estimates, not guarantees.

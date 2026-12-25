@@ -26,9 +26,11 @@ export default function MatchCard({ match, country, onOpen }) {
   }, [match.kickoff, now]);
 
   const probs = [['1', match.probs.home], ['X', match.probs.draw], ['2', match.probs.away]];
-  const top = Math.max(match.probs.home, match.probs.draw, match.probs.away);
+  const top = match.probs.home == null ? null : Math.max(match.probs.home, match.probs.draw, match.probs.away);
+  const Tag = match.analysisAvailable ? 'button' : 'div';
   return (
-    <button type="button" className="card match" onClick={onOpen}>
+    <Tag type={match.analysisAvailable ? 'button' : undefined} className="card match"
+      onClick={match.analysisAvailable ? onOpen : undefined}>
       <span className="match-meta">
         <LeagueFlag country={country} size={17} />
         <span className="match-time num">
@@ -39,7 +41,7 @@ export default function MatchCard({ match, country, onOpen }) {
       <span className="match-teams">
         <span className="side"><Crest code={match.homeCode} color={match.homeColor} logo={match.homeLogo} name={match.homeName} /><b title={match.homeName}>{match.homeName}</b></span>
         <span className="score">
-          <small>{match.live ? t('liveNow') : t('predicted')}</small>
+          <small>{match.live ? t('liveNow') : match.analysisAvailable ? t('predicted') : t('scheduled')}</small>
           <b className="num">{match.scoreLabel || '–'}</b>
         </span>
         <span className="side away"><Crest code={match.awayCode} color={match.awayColor} logo={match.awayLogo} name={match.awayName} /><b title={match.awayName}>{match.awayName}</b></span>
@@ -56,7 +58,7 @@ export default function MatchCard({ match, country, onOpen }) {
       )}
       <span className="match-probs">
         {probs.map(([name, value]) => (
-          <span key={name} className={value === top ? 'top' : ''}>
+          <span key={name} className={top != null && value === top ? 'top' : ''}>
             <span className="num">{name} · {pct(value)}</span><Meter value={value} />
           </span>
         ))}
@@ -71,6 +73,6 @@ export default function MatchCard({ match, country, onOpen }) {
           <b className="num">{pct(match.market.confidence)}</b>
         </span>
       ) : <span className="match-market muted">{t('noMarket')}</span>}
-    </button>
+    </Tag>
   );
 }

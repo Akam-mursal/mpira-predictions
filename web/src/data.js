@@ -113,6 +113,7 @@ export function toMatches(league, filter, formatKickoff) {
         live: Boolean(m.live),
         status: m.status || null,
         liveScore: m.liveScore || null,
+        analysisAvailable: m.analysisAvailable !== false,
         page: 1,
       };
     });

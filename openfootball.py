@@ -107,7 +107,7 @@ def _load_dataset(item, cache_root):
     return item, payload
 
 
-def sync_archive(output_dir, cache_root):
+def sync_archive(output_dir, cache_root, seasons=None):
     """Discover available season files and write normalized static JSON by dataset."""
     output_dir, cache_root = Path(output_dir), Path(cache_root)
     tree_cache = cache_root / "tree.json"
@@ -130,9 +130,10 @@ def sync_archive(output_dir, cache_root):
         if entry.get("type") == "blob"
         and isinstance(entry.get("path"), str)
         and SEASON_FILE.fullmatch(entry["path"])
+        and (seasons is None or entry["path"].split("/")[0] in seasons)
         and isinstance(entry.get("sha"), str)
     ]
-    if not items:
+    if not items and seasons is None:
         raise ValueError("OpenFootball repository tree contains no season JSON files")
 
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -148,6 +149,11 @@ def sync_archive(output_dir, cache_root):
             print(f"OpenFootball {item['path']}: invalid dataset ({error})", flush=True)
             continue
         season, filename = item["path"].split("/", 1)
+        if seasons is not None:
+            year = int(season[:4])
+            month = 7 if "-" in season else 1
+            start, end = date(year, month, 1), date(year + 1, month, 1)
+            matches = [row for row in matches if start <= date.fromisoformat(row["date"]) < end]
         dataset_id = item["path"][:-5]
         competition = payload.get("name")
         if not isinstance(competition, str) or not competition.strip():

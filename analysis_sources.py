@@ -18,6 +18,17 @@ DATASETS = {
     "G1": "gr.1", "SC0": "sco.1", "AUT": "at.1", "BRA": "br.1", "UCL": "uefa.cl",
 }
 FREE_LEAGUES = {"E0": 7, "SP1": 11, "I1": 17, "D1": 25}
+CALENDAR_LEAGUES = {"BRA", "BRA2", "ARG", "USA", "COL", "CHI", "PER", "ECU", "CHN", "NOR", "SWE", "FIN", "IRL"}
+
+
+def season_date(league_id, day):
+    start = date(2026, 1, 1) if league_id in CALENDAR_LEAGUES else date(2026, 7, 1)
+    end = date(2028, 1, 1) if league_id in CALENDAR_LEAGUES else date(2027, 7, 1)
+    return start <= day < end
+
+
+def season_names(league_id):
+    return {"2026", "2027"} if league_id in CALENDAR_LEAGUES else {"2026-27"}
 
 
 def _team_key(name):
@@ -43,7 +54,7 @@ def openfootball_history(league_id, archive, data_root, now):
     for item in archive:
         dataset_id = item.get("id", "")
         found = re.fullmatch(r"(\d{4})(?:-\d{2})?/([A-Za-z0-9._-]+)", dataset_id)
-        if not found or found[2] != dataset or int(found[1]) < current.year - 3 or not item.get("verified"):
+        if not found or found[2] != dataset or dataset_id.split("/")[0] not in season_names(league_id) or not item.get("verified"):
             continue
         season, filename = dataset_id.split("/")
         path = Path(data_root) / "history" / "openfootball" / season / (filename + ".json")
@@ -61,7 +72,7 @@ def openfootball_history(league_id, archive, data_root, now):
             try:
                 day = date.fromisoformat(row["date"])
                 home, away, score = row["home"], row["away"], row["score"]
-                if (day > current or not isinstance(home, str) or not home.strip()
+                if (day > current or not season_date(league_id, day) or not isinstance(home, str) or not home.strip()
                         or not isinstance(away, str) or not away.strip() or home == away
                         or not isinstance(score, list) or len(score) != 2
                         or any(type(value) is not int or value < 0 for value in score)):
@@ -91,7 +102,7 @@ def load(league_id, archive, data_root, api_fixtures, free_matches, free_status,
     def add(identifier, kickoff_value, home_name, away_name, provider, valid_until=None):
         kickoff = api_football.parse_time(kickoff_value)
         home, away = _team(home_name, teams), _team(away_name, teams)
-        if not kickoff or kickoff <= now or not home or not away or home == away:
+        if not kickoff or kickoff <= now or not season_date(league_id, kickoff.date()) or not home or not away or home == away:
             return
         if any(row["home"] == home and row["away"] == away
                and abs((api_football.parse_time(row["kickoff"]) - kickoff).total_seconds()) <= 7200 for row in upcoming):

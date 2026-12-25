@@ -9,14 +9,15 @@ const OUTCOME_ICON = { hit: Check, miss: Close, pending: Clock };
 
 export default function AccuracyTab({ league, onOpen }) {
   const { t, marketName, marketLabel, date } = useI18n();
-  const [view, setView] = useState('records');
+  const [view, setView] = useState('results');
   const [page, setPage] = useState(0);
   const [ref, size] = useFit(view === 'records' ? 46 : 58, 6);
   const backtest = league.backtest;
   const records = toRecords(league, marketLabel);
+  const results = league.results || [];
   const settled = records.filter(r => r.outcome !== 'pending');
   const hitRate = settled.length ? settled.filter(r => r.outcome === 'hit').length / settled.length : null;
-  const items = view === 'records' ? records : Object.entries(backtest.categories);
+  const items = view === 'records' ? records : view === 'results' ? results : Object.entries(backtest.categories);
   const { pages, current, visible } = paginate(items, page, size);
 
   const kpis = [['hitRate', hitRate], ['modelAccuracy', backtest.accuracy], ['bookies', backtest.marketAccuracy],
@@ -31,24 +32,32 @@ export default function AccuracyTab({ league, onOpen }) {
           </div>
         ))}
       </div>
-      <Segmented items={[['records', `${t('records')} (${records.length})`], ['markets', t('marketsView')]]}
+      <Segmented items={[['results', `${t('results')} (${results.length})`],
+        ['records', `${t('records')} (${records.length})`], ['markets', t('marketsView')]]}
         value={view} onChange={v => { setView(v); setPage(0); }} />
       {view === 'records' && records.length > 0 && (
         <div className="record head" aria-hidden="true">
           <span>{t('fixture')}</span><span>{t('pick')}</span><span>{t('chance')}</span><span>{t('outcome')}</span>
         </div>
       )}
-      <div ref={ref} className={`fit ${view === 'records' ? 'records' : 'categories'}`}>
+      <div ref={ref} className={`fit ${view === 'markets' ? 'categories' : 'records'}`}>
         {!items.length && <EmptyState icon={<Chart size={28} />} title={t('emptyRecords')} hint={t('emptyRecordsHint')} />}
-        {view === 'records' ? visible.map(r => {
+        {view === 'results' ? visible.map(r => (
+          <div key={`${r.date}|${r.home}|${r.away}`} className="card line">
+            <small className="num">{date(r.date, { day: 'numeric', month: 'short', year: 'numeric' })}</small>
+            <span>{r.home} <b className="num">{r.score}</b> {r.away}</span>
+          </div>
+        )) : view === 'records' ? visible.map(r => {
           const Icon = OUTCOME_ICON[r.outcome];
+          const Tag = league.analysisAvailable === false ? 'div' : 'button';
           return (
-            <button key={r.id} type="button" className="card record" onClick={() => onOpen(r.home, r.away, r.date)}>
+            <Tag key={r.id} type={Tag === 'button' ? 'button' : undefined} className="card record"
+              onClick={Tag === 'button' ? () => onOpen(r.home, r.away, r.date) : undefined}>
               <span><b>{r.fixtureLabel}</b><small className="num">{date(r.date)}</small></span>
               <span>{r.marketLabel}</span>
               <span className="num">{pct(r.predictedPct)}</span>
               <span className={`outcome ${r.outcome}`}><Icon size={14} /><em>{t(r.outcome)}</em></span>
-            </button>
+            </Tag>
           );
         }) : visible.map(([id, c]) => (
           <div key={id} className="card category">

@@ -13,7 +13,6 @@ import engine
 import api_football
 import analysis_sources
 import free_football
-import international_results
 import open_matchday
 import openfootball
 import sources
@@ -58,6 +57,7 @@ def team_codes(names):
 def empty_league_payload(reason, data_sources=()):
     return {
         "upcoming": [],
+        "results": [],
         "teams": [],
         "topScorers": [],
         "latest": None,
@@ -83,21 +83,10 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
                  matchday_snapshot=None, sportdb_rows=()):
     league_id, country, name, region, _, code = entry
     data_sources = ["OpenFootball"]
-    history = None
-    if code:
-        try:
-            candidate = sources.csv_matches(code)
-            if candidate and (date.today() - candidate[-1]["date"]).days <= STALE_DAYS:
-                history = candidate
-                data_sources = ["Football-Data.co.uk"]
-            else:
-                print(f"{league_id}: Football-Data results are stale; using OpenFootball", flush=True)
-        except sources.SourceUnavailable as error:
-            print(f"{league_id}: {error}; using OpenFootball", flush=True)
     try:
         matches, upcoming = analysis_sources.load(
             league_id, open_index, DATA, api_fixtures or [], free_matches, free_status, free_updated,
-            datetime.now(timezone.utc), history=history, matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows)
+            datetime.now(timezone.utc), matchday_snapshot=matchday_snapshot, sportdb_rows=sportdb_rows)
     except sources.SourceUnavailable as error:
         print(f"{league_id}: {error}", flush=True)
         write(DATA / f"{league_id}.json", empty_league_payload(str(error)))
@@ -105,27 +94,39 @@ def build_league(entry, odds, api_fixtures=None, open_index=(), free_matches=(),
                 "available": False, "_today": []}
     colors, logos, today_events = {}, {}, []
     data_sources.extend(sorted({event["provider"] for event in upcoming}))
-    # ligi ambayo chanzo hakina matokeo mapya wala ratiba haionyeshwi
-    if not matches or (date.today() - matches[-1]["date"]).days > STALE_DAYS:
-        reason = "No recent free-source data for this league yet."
+    if not matches:
+        reason = "No verified results for the requested season."
         write(DATA / f"{league_id}.json", empty_league_payload(reason, data_sources))
-        print(f"{league_id}: imewekwa tupu, hakuna data mpya", flush=True)
+        print(f"{league_id}: no season results", flush=True)
         return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
                 "available": False, "_today": today_events}
+    results = [{"date": row["date"].isoformat(), "home": row["home"], "away": row["away"],
+                "score": f"{row['hg']}-{row['ag']}"} for row in reversed(matches)]
     league = engine.League(league_id, matches, upcoming)
     backtest = league.backtest()
     try:
+        if (date.today() - matches[-1]["date"]).days > STALE_DAYS:
+            raise ValueError("Data haitoshi kutengeneza model")
         overview = league.overview()
     except ValueError as error:
         if str(error) != "Data haitoshi kutengeneza model":
             raise
-        write(DATA / f"{league_id}.json", empty_league_payload("Insufficient historical data for predictions.", data_sources))
-        return {"id": league_id, "country": country, "name": name, "region": region, "upcoming": 0, "stats": [],
-                "available": False, "_today": today_events}
+        teams = league.teams()
+        payload = empty_league_payload(None, data_sources)
+        payload.update({"results": results, "codes": team_codes(teams), "analysisAvailable": False,
+                        "latest": results[0], "backtest": backtest,
+                        "upcoming": [{**event, "probs": [None, None, None], "picks": {},
+                                      "predictedScore": None, "analysisAvailable": False}
+                                     for event in upcoming]})
+        write(DATA / f"{league_id}.json", payload)
+        return {"id": league_id, "country": country, "name": name, "region": region,
+                "upcoming": len(upcoming), "stats": sorted(backtest["categories"]),
+                "available": True, "_today": today_events}
     teams = overview["teams"]
     codes = team_codes(sorted(set(teams) | {t for r in backtest["rows"] for t in (r["home"], r["away"])}))
     write(DATA / f"{league_id}.json", {
-        **overview, "codes": codes, "colors": colors, "logos": logos, "backtest": backtest, "dataSources": data_sources,
+        **overview, "results": results, "codes": codes, "colors": colors, "logos": logos,
+        "backtest": backtest, "dataSources": data_sources,
     })
 
     # faili moja kwa kila timu ya nyumbani: mechi zote inazoweza kucheza + zilizochezwa
@@ -149,15 +150,11 @@ def build_history():
     history = DATA / "history"
     history_datasets, history_providers = [], []
     open_index = []
-    providers = (
-        ("OpenFootball", openfootball.sync_archive,
-         history / "openfootball", sources.CACHE.parent / "openfootball"),
-        ("International Football Results", international_results.sync_archive,
-         history / "international_results", sources.CACHE.parent / "international_results"),
-    )
+    providers = (("OpenFootball", openfootball.sync_archive,
+                  history / "openfootball", sources.CACHE.parent / "openfootball"),)
     for name, sync, output, cache in providers:
         try:
-            archive = sync(output, cache)
+            archive = sync(output, cache, seasons={"2026-27", "2026", "2027"})
             if name == "OpenFootball":
                 open_index = archive["datasets"]
             history_datasets.extend(archive["datasets"])
@@ -171,7 +168,7 @@ def build_history():
             print(f"{name} archive update failed: {error}", flush=True)
     write(history / "index.json", {
         "updated": datetime.now(timezone.utc).isoformat(),
-        "coverage": "Partial provider-published historical results and fixtures; availability varies by competition and year.",
+        "coverage": "Partial provider-published 2026/27 and 2026–2027 calendar-season data.",
         "providers": history_providers,
         "datasets": sorted(history_datasets, key=lambda item: (item["season"], item["competition"]), reverse=True),
     })
