@@ -11,6 +11,7 @@ from pathlib import Path
 
 import engine
 import api_football
+import free_football
 import international_results
 import openfootball
 import sources
@@ -165,7 +166,8 @@ def build_history():
     })
 
 
-def today_snapshot(built, api_fixtures, now, provider_status):
+def today_snapshot(built, api_fixtures, now, provider_status, free_matches=(), free_leagues=(),
+                   free_status="not_configured", free_updated=None):
     dar = timezone(timedelta(hours=3))
     today = now.astimezone(dar).date()
     events = [event for item in built.values() for event in item.get("_today", [])
@@ -174,7 +176,20 @@ def today_snapshot(built, api_fixtures, now, provider_status):
                if event["leagueId"] in api_football.LEAGUES}
     events.extend(event for event in api_football.today_events(api_fixtures, today)
                   if event["competitionId"] not in covered)
+    for event in free_football.today_events(free_matches, free_leagues, today):
+        kickoff = api_football.parse_time(event["kickoff"])
+        duplicate = any(
+            api_football._name(other.get("home")) == api_football._name(event["home"])
+            and api_football._name(other.get("away")) == api_football._name(event["away"])
+            and api_football._name(other.get("competition")) == api_football._name(event["competition"])
+            and (other_time := api_football.parse_time(other.get("kickoff")))
+            and abs((other_time - kickoff).total_seconds()) <= 7200
+            for other in events
+        )
+        if not duplicate:
+            events.append(event)
     return {"date": today.isoformat(), "updated": now.isoformat(), "apiFootballStatus": provider_status,
+            "freeFootballStatus": free_status, "freeFootballUpdated": free_updated,
             "fixtures": sorted(events, key=lambda event: event["kickoff"])}
 
 
@@ -185,6 +200,7 @@ def main():
     build_history()
     odds = sources.upcoming_odds()
     api_fixtures, provider_status = api_football.fetch_today()
+    free_matches, free_leagues, free_status, free_updated = free_football.fetch_today(datetime.now(timezone.utc))
     built = {}
     with ProcessPoolExecutor(4) as pool:
         jobs = {pool.submit(build_league, e, odds, api_fixtures): e[0] for e in entries}
@@ -197,7 +213,8 @@ def main():
     # ligi nyingi zikikosa, ni bora kuacha website ya zamani ilivyo
     if len(built) < len(entries) * 0.7:
         sys.exit(f"Ligi {len(built)} tu kati ya {len(entries)} zimejengwa")
-    write(DATA / "today.json", today_snapshot(built, api_fixtures, datetime.now(timezone.utc), provider_status))
+    write(DATA / "today.json", today_snapshot(built, api_fixtures, datetime.now(timezone.utc), provider_status,
+                                               free_matches, free_leagues, free_status, free_updated))
     for item in built.values():
         item.pop("_today", None)
     write(DATA / "index.json", {

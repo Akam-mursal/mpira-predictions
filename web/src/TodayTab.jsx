@@ -23,7 +23,7 @@ export default function TodayTab({ onAnalyse }) {
   const [ref, size] = useFit();
   const stale = data.date && data.date !== darDay();
   const fixtures = !stale && Array.isArray(data.fixtures) ? data.fixtures : [];
-  const keyOf = match => `${match.country} · ${match.competition}`;
+  const keyOf = match => [match.country, match.competition].filter(Boolean).join(' · ');
   const competitions = [...new Set(fixtures.map(keyOf))].sort((a, b) => a.localeCompare(b));
   const wanted = query.trim().toLocaleLowerCase();
   const filtered = fixtures.filter(match => (!competition || keyOf(match) === competition)
@@ -37,12 +37,19 @@ export default function TodayTab({ onAnalyse }) {
   }) : '';
   const apiStatus = { denied: 'todayApiDenied', limited: 'todayApiLimited', error: 'todayApiError',
     not_configured: 'todayApiMissing' }[data.apiFootballStatus];
+  const freeStatus = { denied: 'freeApiDenied', limited: 'freeApiLimited', error: 'freeApiError',
+    not_configured: 'freeApiMissing' }[data.freeFootballStatus];
+  const freeUpdated = data.freeFootballUpdated ? new Date(data.freeFootballUpdated).toLocaleString(lang === 'sw' ? 'sw' : 'en-GB', {
+    timeZone: 'Africa/Dar_es_Salaam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+  }) : '';
   return (
     <section className="panel">
       <div className="today-heading">
         <strong>{t('todayTitle')}</strong>
         <small>{t('todayZone')} {updated && `${t('updated')}: ${updated}`}</small>
         {apiStatus && <small role="status">{t(apiStatus)}</small>}
+        {freeStatus && <small role="status">{t(freeStatus)}</small>}
+        {freeUpdated && <small>{t('freeApiUpdated')}: {freeUpdated}</small>}
       </div>
       <div className="today-controls">
         <input type="search" value={query} aria-label={t('todaySearch')} placeholder={t('todaySearch')}
@@ -63,8 +70,9 @@ export default function TodayTab({ onAnalyse }) {
         {visible.map(match => (
           <article className="card today-match" key={`${match.source}-${match.id}`}>
             <div className="today-match-meta">
-              <span><LeagueFlag country={match.country} size={16} /> {match.country} · {match.competition}</span>
-              <span>{match.live ? t('liveNow') : match.finished ? t('ended') : time(match.kickoff)}</span>
+              <span>{match.country && <LeagueFlag country={match.country} size={16} />} {keyOf(match)}</span>
+              <span>{match.live ? t(match.source === 'Free API Live Football Data via RapidAPI' ? 'scoreSnapshot' : 'liveNow')
+                : match.finished ? t('ended') : time(match.kickoff)}</span>
             </div>
             <div className="today-match-teams">
               <span className="today-team"><Crest name={match.home} logo={match.homeLogo}
