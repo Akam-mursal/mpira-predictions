@@ -14,13 +14,11 @@ const source = config.payload
   ? {
     index: async () => config.payload.index,
     league: async id => config.payload.leagues[id],
-    today: async () => config.payload.today || { fixtures: [] },
     reports: async (id, team) => config.payload.reports?.[id]?.[team] || {},
   }
   : {
     index: () => getJson(`index.json?t=${Date.now()}`),
     league: id => getJson(`${id}.json?t=${Date.now()}`),
-    today: () => getJson(`today.json?t=${Date.now()}`),
     reports: (id, team, version) => getJson(`${id}/${team}.json?v=${encodeURIComponent(version)}`),
   };
 
@@ -46,7 +44,6 @@ function useResource(key, loader, empty) {
 
 export const useIndex = () => useResource('index', source.index, EMPTY_INDEX);
 export const useLeague = id => useResource(id, () => source.league(id), EMPTY_LEAGUE);
-export const useToday = () => useResource('today', source.today, { date: null, updated: null, fixtures: [] });
 
 const cache = new Map();
 
@@ -92,11 +89,6 @@ export const teamInfo = (league, name) => ({
   logo: league.logos?.[name] || null,
 });
 
-const isSameLocalDay = (iso, now = new Date()) => {
-  const d = new Date(iso);
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-};
-
 /** @returns {import('./types.js').MatchItem[]} */
 export function toMatches(league, filter, formatKickoff) {
   const soon = Date.now() - 3 * 3600e3;
@@ -121,7 +113,6 @@ export function toMatches(league, filter, formatKickoff) {
         live: Boolean(m.live),
         status: m.status || null,
         liveScore: m.liveScore || null,
-        today: isSameLocalDay(m.kickoff),
         page: 1,
       };
     });

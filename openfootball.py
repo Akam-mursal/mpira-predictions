@@ -21,13 +21,11 @@ def _request(url):
 
 
 def _score(value):
-    if isinstance(value, bool):
+    if type(value) is int:
+        return value if value >= 0 else None
+    if not isinstance(value, str) or not value.isascii() or not value.isdigit():
         return None
-    try:
-        number = int(value)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    return number if number >= 0 else None
+    return int(value)
 
 
 def parse_matches(payload):
@@ -114,12 +112,14 @@ def sync_archive(output_dir, cache_root):
     """Discover available season files and write normalized static JSON by dataset."""
     output_dir, cache_root = Path(output_dir), Path(cache_root)
     tree_cache = cache_root / "tree.json"
+    tree_verified = True
     try:
         tree = json.loads(_request(TREE_URL).decode("utf-8"))
         if tree.get("truncated"):
             raise ValueError("OpenFootball repository tree is truncated")
         _write_json(tree_cache, tree)
     except Exception as error:
+        tree_verified = False
         if not tree_cache.is_file():
             raise RuntimeError(f"OpenFootball discovery failed and no cached tree exists: {error}") from error
         print(f"OpenFootball discovery: using cached tree ({error})", flush=True)
@@ -171,6 +171,7 @@ def sync_archive(output_dir, cache_root):
             "provider": "OpenFootball",
             "license": "CC0-1.0",
             "source": f"https://github.com/{REPOSITORY}",
+            "verified": tree_verified and _cached_dataset(cache_root, item) is not None,
         })
 
     index.sort(key=lambda entry: (entry["competition"].casefold(), entry["season"]), reverse=False)

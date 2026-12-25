@@ -34,6 +34,11 @@ class ParseMatchesTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             openfootball.parse_matches({"games": []})
 
+    def test_invalid_scores_are_not_rounded_into_results(self):
+        self.assertIsNone(openfootball._score(1.5))
+        self.assertIsNone(openfootball._score(True))
+        self.assertEqual(openfootball._score("2"), 2)
+
 
 class SyncArchiveTests(unittest.TestCase):
     def test_discovers_seasons_and_writes_attributed_static_files(self):
@@ -60,11 +65,26 @@ class SyncArchiveTests(unittest.TestCase):
             self.assertEqual(index["license"], "CC0-1.0")
             self.assertEqual(len(index["datasets"]), 1)
             self.assertEqual(index["datasets"][0]["id"], "2025-26/en.1")
+            self.assertTrue(index["datasets"][0]["verified"])
             self.assertEqual(index["datasets"][0]["file"], "history/openfootball/2025-26/en.1.json")
             saved = json.loads((output / path).read_text(encoding="utf-8"))
             self.assertEqual(saved["matches"][0]["score"], [1, 0])
             self.assertEqual(saved["provider"], "OpenFootball")
             self.assertIn("github.com/openfootball/football.json/blob/", saved["source"])
+
+    def test_cached_tree_is_not_verified_when_discovery_fails(self):
+        path = "2025-26/en.1.json"
+        tree = {"truncated": False, "tree": [{"type": "blob", "path": path, "sha": "abc123"}]}
+        dataset = {"name": "League", "matches": []}
+        with tempfile.TemporaryDirectory() as temp:
+            cache, output = Path(temp) / "cache", Path(temp) / "public"
+            (cache / "2025-26").mkdir(parents=True)
+            (cache / "tree.json").write_text(json.dumps(tree), encoding="utf-8")
+            (cache / path).write_text(json.dumps(dataset), encoding="utf-8")
+            (cache / "2025-26" / "en.1.json.sha").write_text("abc123", encoding="ascii")
+            with patch.object(openfootball, "_request", side_effect=OSError("offline")):
+                archive = openfootball.sync_archive(output, cache)
+            self.assertFalse(archive["datasets"][0]["verified"])
 
 
 if __name__ == "__main__":

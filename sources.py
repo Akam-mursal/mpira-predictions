@@ -1,19 +1,14 @@
-"""Vyanzo vya data: football-data.co.uk (CSV) na ESPN (ratiba, matokeo na takwimu)."""
-import csv
-import io
-import json
-import re
+"""League catalog and disabled legacy source helpers."""
 import time
 import urllib.request
 from urllib.parse import urlsplit
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 CACHE = Path(__file__).parent / "cache" / "v2"
-HISTORY_MONTHS = 36
-STATS_DAYS = 400  # takwimu za kona/kadi/penalti/subs zinapakuliwa kwa kipindi hiki tu
+class SourceUnavailable(RuntimeError):
+    """The source cannot supply a current, validated league snapshot."""
 
 # (id, nchi, jina, eneo, slug ya ESPN, code ya football-data au None)
 LEAGUES = [
@@ -142,111 +137,8 @@ def _event(raw):
     return event
 
 
-def _stats(slug, event):
-    info = json.loads(fetch(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/summary?event={event['id']}"))
-    values = {}
-    for team in info.get("boxscore", {}).get("teams", []):
-        stats = {s["name"]: number(s.get("displayValue")) for s in team.get("statistics", [])}
-        values.setdefault(team["team"]["displayName"], {}).update(stats)
-    for roster in info.get("rosters", []):
-        players = roster.get("roster", [])
-        if players:
-            values.setdefault(roster["team"]["displayName"], {})["subs"] = sum(1 for p in players if p.get("subbedIn"))
-    home, away = values.get(event["home"], {}), values.get(event["away"], {})
-    result = {}
-    for name, keys in (("wonCorners", ("hc", "ac")), ("yellowCards", ("hy", "ay")), ("redCards", ("hr", "ar")),
-                       ("penaltyKickShots", ("hp", "ap")), ("subs", ("hsub", "asub"))):
-        if home.get(name) is not None and away.get(name) is not None:
-            result[keys[0]], result[keys[1]] = int(home[name]), int(away[name])
-    # ESPN huweka sifuri pale data inapokosekana
-    if not result.get("hc") and not result.get("ac"):
-        for key in ("hc", "ac", "hy", "ay", "hr", "ar", "hp", "ap"):
-            result.pop(key, None)
-    if not result.get("hsub") or not result.get("asub"):
-        result.pop("hsub", None)
-        result.pop("asub", None)
-
-    scorer_pattern = re.compile(r"Goal!\s+.*?\.\s+([^(]+?)\s+\(")
-    home_scorers, away_scorers = [], []
-    for key_event in info.get("keyEvents", []):
-        if key_event.get("type", {}).get("text") != "Goal":
-            continue
-        text = key_event.get("text") or ""
-        team = (key_event.get("team") or {}).get("displayName")
-        found = scorer_pattern.search(text)
-        if not found or not team:
-            continue
-        player = found.group(1).strip()
-        if team == event["home"]:
-            home_scorers.append(player)
-        elif team == event["away"]:
-            away_scorers.append(player)
-    if home_scorers:
-        result["hscorers"] = home_scorers
-    if away_scorers:
-        result["ascorers"] = away_scorers
-    return result
-
-
-def _months():
-    today = date.today()
-    now = today.year * 12 + today.month - 1
-    for index in range(now - HISTORY_MONTHS, now + 3):
-        year, month = divmod(index, 12)
-        yield f"{year}{month + 1:02d}", index < now - 1
-
-
 def espn(league_id, slug):
-    """Mechi zote za ESPN (zilizopita na zijazo) pamoja na takwimu; zilizokwisha pakuliwa hubaki kwenye cache."""
-    if not slug:
-        return [], {}
-
-    path = CACHE / f"{league_id}.json"
-    saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"months": {}, "stats": {}}
-    base = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}"
-
-    def month_events(item):
-        month, settled = item
-        if settled and month in saved["months"]:
-            return month, saved["months"][month]
-        try:
-            raw = json.loads(fetch(f"{base}/scoreboard?dates={month}&limit=1000"))
-            return month, [_event(e) for e in raw.get("events", [])]
-        except Exception as error:
-            print(f"{league_id} {month}: {error}", flush=True)
-            return month, saved["months"].get(month)
-
-    with ThreadPoolExecutor(6) as pool:
-        months = dict(pool.map(month_events, list(_months())))
-        saved["months"] = {k: v for k, v in months.items() if v is not None}
-        events = list({e["id"]: e for items in saved["months"].values() for e in items}.values())
-
-        oldest = (datetime.now(timezone.utc) - timedelta(days=STATS_DAYS)).isoformat()
-        def needs_refresh(event):
-            cached = saved["stats"].get(event["id"])
-            if cached is None:
-                return True
-            goals = (event.get("hg") or 0) + (event.get("ag") or 0)
-            if goals > 0 and "hscorers" not in cached and "ascorers" not in cached:
-                return True
-            return False
-
-        missing = [e for e in events if e["done"] and e["kickoff"] >= oldest and needs_refresh(e)]
-
-        def one(event):
-            try:
-                return event["id"], _stats(slug, event)
-            except Exception as error:
-                print(f"{league_id} {event['id']}: {error}", flush=True)
-                return event["id"], None
-
-        for key, value in pool.map(one, missing):
-            if value is not None:
-                saved["stats"][key] = value
-
-    CACHE.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(saved), encoding="utf-8")
-    return sorted(events, key=lambda e: e["kickoff"]), saved["stats"]
+    raise SourceUnavailable("ESPN automated imports are disabled pending explicit permission")
 
 
 # ---------- football-data.co.uk ----------
@@ -260,40 +152,11 @@ def _parse_date(text):
 
 
 def csv_matches(code):
-    """Misimu 6 ya ligi kuu za Ulaya: matokeo, kona, kadi, shuti na odds."""
-    today = date.today()
-    current = today.year if today.month >= 7 else today.year - 1
-    matches = []
-    for start in range(current - 5, current + 1):
-        season = f"{start % 100:02d}{(start + 1) % 100:02d}"
-        try:
-            text = fetch(f"https://www.football-data.co.uk/mmz4281/{season}/{code}.csv")
-        except urllib.error.HTTPError as error:
-            if error.code == 404 and start == current:  # msimu mpya bado haujaanza
-                continue
-            raise
-        for row in csv.DictReader(io.StringIO(text)):
-            day = _parse_date(row.get("Date", ""))
-            hg, ag = number(row.get("FTHG")), number(row.get("FTAG"))
-            if day is None or hg is None or ag is None:
-                continue
-            match = {"date": day, "home": row["HomeTeam"], "away": row["AwayTeam"],
-                     "hg": int(hg), "ag": int(ag), "market": market_probs(row)}
-            for column in ("HST", "AST", "HC", "AC", "HY", "AY", "HR", "AR"):
-                value = number(row.get(column))
-                if value is not None:
-                    match[column.lower()] = int(value)
-            matches.append(match)
-    return matches
+    raise SourceUnavailable("Football-Data.co.uk automated imports are disabled due to provider terms")
 
 
 def upcoming_odds():
-    try:
-        rows = csv.DictReader(io.StringIO(fetch("https://www.football-data.co.uk/fixtures.csv")))
-        return {(r["Div"], r["HomeTeam"], r["AwayTeam"]): market_probs(r) for r in rows}
-    except Exception as error:
-        print("Odds za mechi zijazo hazipatikani:", error)
-        return {}
+    raise SourceUnavailable("Football-Data.co.uk automated imports are disabled due to provider terms")
 
 
 # ---------- kuunganisha ----------
@@ -342,7 +205,7 @@ def load(league):
     """Rudisha mechi, ratiba, rangi, nembo na matukio ya leo."""
     league_id, _, _, _, slug, code = league
     events, stats = espn(league_id, slug)
-    matches = csv_matches(code) if code else []
+    matches = []
     mapping = name_map(events, matches)
 
     colors, logos, upcoming, played, today_events = {}, {}, [], [], []
@@ -379,6 +242,10 @@ def load(league):
                     "id": e["id"], "kickoff": e["kickoff"], "home": home, "away": away,
                     "live": e["live"], "status": e["status"], "state": e["state"], "liveScore": live_score,
                 })
+            continue
+        if (type(e.get("hg")) is not int or type(e.get("ag")) is not int
+                or min(e["hg"], e["ag"]) < 0 or kickoff > now):
+            print(f"{league_id} {e['id']}: incomplete or future result excluded", flush=True)
             continue
         day = _day(e)
         match = next((m for m in index.get((home, away), []) if abs((m["date"] - day).days) <= 2), None)

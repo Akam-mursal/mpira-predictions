@@ -88,7 +88,7 @@ class FetchTests(unittest.TestCase):
 
 
 class BuildIntegrationTests(unittest.TestCase):
-    def test_build_publishes_matched_snapshot_and_attribution(self):
+    def test_build_publishes_authorized_source_attribution(self):
         class FakeLeague:
             def __init__(self, _league_id, _matches, upcoming):
                 self.upcoming = upcoming
@@ -101,16 +101,16 @@ class BuildIntegrationTests(unittest.TestCase):
 
         entry = ("E0", "England", "Premier League", "europe", "eng.1", "E0")
         with tempfile.TemporaryDirectory() as directory:
+            upcoming = [{**match(), "provider": "API-Football via RapidAPI"}]
             with patch.object(build, "DATA", Path(directory)), \
-                 patch.object(build.sources, "load", return_value=(
-                     [{"date": date.today()}], [match()], {},
-                     {"Arsenal": "https://a.espncdn.com/i/teamlogos/soccer/500/1.png"}, [])), \
+                 patch.object(build.analysis_sources, "load", return_value=(
+                     [{"date": date.today()}], upcoming)), \
                  patch.object(build.engine, "League", FakeLeague):
                 build.build_league(entry, {}, [fixture()])
             payload = json.loads((Path(directory) / "E0.json").read_text(encoding="utf-8"))
-        self.assertEqual(payload["upcoming"][0]["liveScore"], "1-0")
-        self.assertEqual(payload["logos"]["Arsenal"], "https://a.espncdn.com/i/teamlogos/soccer/500/1.png")
-        self.assertIn("API-Football via RapidAPI (scheduled snapshot)", payload["dataSources"])
+        self.assertIsNone(payload["upcoming"][0]["liveScore"])
+        self.assertEqual(payload["logos"], {})
+        self.assertEqual(payload["dataSources"], ["OpenFootball", "API-Football via RapidAPI"])
 
 
 if __name__ == "__main__":

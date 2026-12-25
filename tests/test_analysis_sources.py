@@ -1,0 +1,103 @@
+import json
+import tempfile
+import unittest
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+import analysis_sources
+import build
+import sources
+
+
+NOW = datetime(2026, 12, 25, 12, tzinfo=timezone.utc)
+
+
+class AnalysisSourcesTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.index = [{"id": "2026-27/en.1", "verified": True}]
+        self.path = self.root / "history" / "openfootball" / "2026-27" / "en.1.json"
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text(json.dumps({"matches": [
+            {"date": "2026-12-20", "home": "Home FC", "away": "Away FC", "score": [2, 1], "status": "finished"},
+            {"date": "2026-12-21", "home": "Away FC", "away": "Home FC", "score": [0, 0], "status": "finished"},
+            {"date": "2026-12-22", "home": "Home FC", "away": "Away FC", "score": None, "status": "scheduled"},
+            {"date": "2026-12-26", "home": "Home FC", "away": "Away FC", "score": [4, 0], "status": "finished"},
+        ]}), encoding="utf-8")
+
+    def load(self, api=(), free=(), status="ok", updated=None):
+        return analysis_sources.load("E0", self.index, self.root, api, free, status, updated, NOW)
+
+    def test_uses_verified_finished_results_and_fresh_matching_fixtures(self):
+        kickoff = (NOW + timedelta(hours=1)).isoformat()
+        fixture = {"id": 1, "leagueId": 7, "time": kickoff, "statusId": 2,
+                   "home": {"name": "Home"}, "away": {"name": "Away"}}
+        history, upcoming = self.load(free=[fixture], updated=NOW.isoformat())
+        self.assertEqual(len(history), 2)
+        self.assertEqual((upcoming[0]["home"], upcoming[0]["away"]), ("Home FC", "Away FC"))
+        self.assertIsNone(upcoming[0]["liveScore"])
+        self.assertIn("Free API", upcoming[0]["provider"])
+
+    def test_does_not_use_failed_stale_or_ambiguous_fixtures(self):
+        fixture = {"id": 1, "leagueId": 7, "time": (NOW + timedelta(hours=1)).isoformat(), "statusId": 2,
+                   "home": {"name": "Home"}, "away": {"name": "Away"}}
+        for status, updated in (("error", NOW.isoformat()), ("ok", (NOW - timedelta(hours=4)).isoformat())):
+            with self.subTest(status=status):
+                self.assertEqual(self.load(free=[fixture], status=status, updated=updated)[1], [])
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        data["matches"].append({"date": "2026-12-23", "home": "Home SC", "away": "Away FC",
+                                "score": [1, 0], "status": "finished"})
+        self.path.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual(self.load(free=[fixture], updated=NOW.isoformat())[1], [])
+
+    def test_api_football_uses_only_scheduled_matching_league(self):
+        fixture = {"fixture": {"id": 8, "date": (NOW + timedelta(hours=1)).isoformat(),
+                               "status": {"short": "NS"}},
+                   "league": {"id": 39}, "teams": {"home": {"name": "Home"}, "away": {"name": "Away"}}}
+        self.assertEqual(len(self.load(api=[fixture])[1]), 1)
+        fixture["fixture"]["status"]["short"] = "1H"
+        self.assertEqual(self.load(api=[fixture])[1], [])
+        fixture["fixture"]["status"]["short"] = "NS"
+        fixture["league"]["id"] = 40
+        self.assertEqual(self.load(api=[fixture])[1], [])
+
+    def test_conflicting_results_are_excluded(self):
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        data["matches"].append({"date": "2026-12-20", "home": "Home FC", "away": "Away FC",
+                                "score": [3, 1], "status": "finished"})
+        self.path.write_text(json.dumps(data), encoding="utf-8")
+        history, _ = self.load()
+        self.assertEqual(len(history), 1)
+        self.assertEqual(str(history[0]["date"]), "2026-12-21")
+
+    def test_unverified_history_is_not_used(self):
+        self.index[0]["verified"] = False
+        with self.assertRaises(sources.SourceUnavailable):
+            self.load()
+
+    def test_unapproved_sources_cannot_fetch(self):
+        with patch.object(sources, "fetch") as fetch:
+            for operation, args in ((sources.espn, ("E0", "eng.1")), (sources.csv_matches, ("E0",)),
+                                    (sources.upcoming_odds, ())):
+                with self.assertRaises(sources.SourceUnavailable):
+                    operation(*args)
+            fetch.assert_not_called()
+
+    def test_stale_history_never_generates_analysis_even_with_upcoming(self):
+        entry = ("E0", "England", "Premier League", "europe", "eng.1", "E0")
+        old = [{"date": date.today() - timedelta(days=151)}]
+        upcoming = [{"provider": "API-Football via RapidAPI"}]
+        with patch.object(build, "DATA", self.root), \
+             patch.object(build.analysis_sources, "load", return_value=(old, upcoming)):
+            result = build.build_league(entry, {}, [])
+        self.assertFalse(result["available"])
+        payload = json.loads((self.root / "E0.json").read_text(encoding="utf-8"))
+        self.assertEqual(payload["upcoming"], [])
+        self.assertEqual(payload["teams"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
