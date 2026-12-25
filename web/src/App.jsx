@@ -4,6 +4,7 @@ import { Calendar, Chart, Search } from './icons.jsx';
 import { toMatches, useIndex, useLeague } from './data.js';
 import AccuracyTab from './AccuracyTab.jsx';
 import AnalyseTab from './AnalyseTab.jsx';
+import HistoryTab from './HistoryTab.jsx';
 import FilterToolbar from './FilterToolbar.jsx';
 import FooterDisclaimer from './FooterDisclaimer.jsx';
 import LeaguePicker from './LeaguePicker.jsx';
@@ -24,6 +25,7 @@ function useStored(key, initial) {
 
 export default function App() {
   const [theme, setTheme] = useStored('akam.theme', 'dark');
+  const [language, setLanguage] = useStored('akam.language', 'en');
   const [savedLeague, setLeague] = useStored('akam.league', 'E0');
   const [tab, setTab] = useState('upcoming');
   const [query, setQuery] = useState('');
@@ -32,7 +34,8 @@ export default function App() {
   const [detail, setDetail] = useState(null);
   const [picking, setPicking] = useState(false);
   const [selection, setSelection] = useState({});
-  const i18n = useMemo(() => translator(), []);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const i18n = useMemo(() => translator(language), [language]);
   const { t } = i18n;
 
   const index = useIndex();
@@ -43,8 +46,18 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.documentElement.lang = language;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#040a06' : '#f3fcf7');
-  }, [theme]);
+  }, [theme, language]);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    addEventListener('online', update);
+    addEventListener('offline', update);
+    return () => {
+      removeEventListener('online', update);
+      removeEventListener('offline', update);
+    };
+  }, []);
   // kitufe cha "back" cha simu kifunge uchambuzi, si kuondoka kwenye website
   const open = useCallback((home, away, date) => {
     history.pushState({ match: true }, '');
@@ -94,11 +107,12 @@ export default function App() {
   }
 
   let content;
-  if (empty && tab !== 'upcoming') content = <section className="panel">{empty}</section>;
+  if (empty && !['upcoming', 'history'].includes(tab)) content = <section className="panel">{empty}</section>;
   else if (tab === 'accuracy') content = <AccuracyTab key={entry?.id} league={data} onOpen={open} />;
   else if (tab === 'analyse') {
     content = <AnalyseTab leagueId={entry?.id} league={data} selection={selection} onSelection={setSelection} onOpen={open} />;
-  } else {
+  } else if (tab === 'history') content = <HistoryTab />;
+  else {
     content = null;
   }
 
@@ -106,9 +120,10 @@ export default function App() {
   return (
     <I18n.Provider value={i18n}>
       <div className="app">
-        <TopHeader league={entry} theme={theme} onLeague={() => setPicking(true)}
-          onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+        <TopHeader league={entry} theme={theme} language={language} onLanguage={setLanguage}
+          onLeague={() => setPicking(true)} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
         <SubHeaderNav tab={tab} onTab={setTab} meta={meta} />
+        {!online && <small className="source-warning" role="status">{t('offline')}</small>}
         {meta.stale && <small className="source-warning" role="status">{t('staleAnalysis')}</small>}
         {data.analysisAvailable === false && <small className="source-warning" role="status">{t('analysisUnavailable')}</small>}
         <main>

@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "AKAM STATS PRO — Football Intelligence & Analytics",
+  "short_name": "AKAM STATS PRO",
+  "description": "Football Intelligence & Analytics. Data. Intelligence. Performance.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#040a06",
+  "theme_color": "#040a06",
+  "icons": [
+    {
+      "src": "./icons/akam-stats.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
